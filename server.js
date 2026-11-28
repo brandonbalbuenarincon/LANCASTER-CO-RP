@@ -21,9 +21,11 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: false } });
 
 const pool = new Pool({
-    connectionString: process.env.DATABASE_URL
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+        rejectUnauthorized: false
+    }
 });
-
 const UNIT_TYPES = [
     "Engine", "Tower", "Ladder", "Squirt", "Rescue", "Squad",
     "Ambulance", "Medic", "Patrol", "Chief", "Utility",
