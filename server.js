@@ -26,6 +26,7 @@ const pool = new Pool({
         rejectUnauthorized: false
     }
 });
+
 const UNIT_TYPES = [
     "Engine", "Tower", "Ladder", "Squirt", "Rescue", "Squad",
     "Ambulance", "Medic", "Patrol", "Chief", "Utility",
@@ -68,7 +69,15 @@ const DESTINATIONS = [
 
 const COUNTY_ROLES = ["system_admin", "supervisor", "dispatcher"];
 const DISPATCH_ROLES = ["system_admin", "supervisor", "dispatcher", "agency_admin"];
-const INCIDENT_STATUSES = ["Pending", "Working", "On Scene", "Transporting", "Closed"];
+
+const INCIDENT_STATUSES = [
+    "Pending",
+    "Working",
+    "En Route",
+    "On Scene",
+    "Transporting",
+    "Closed"
+];
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "20kb" }));
@@ -444,8 +453,6 @@ app.get("/api/incidents/:id", requireLogin, async (req, res) => {
              ORDER BY h.created_at ASC, h.id ASC`,
             [incidentId]
         );
-
-        // LOAD DISPATCH NOTES
 
         const notesResult = await pool.query(
             `SELECT n.id, n.note, n.created_at,
@@ -905,6 +912,7 @@ app.post("/api/incidents/:id/units", requireLogin, requireDispatchRole, async (r
 });
 
 // CLEAR A UNIT FROM AN INCIDENT
+// County roles return the unit to Available when it has no other active assignments.
 
 app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole, async (req, res) => {
     const incidentId = validId(req.params.id);
@@ -922,7 +930,7 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
         await client.query("BEGIN");
 
         const incidentResult = await client.query(
-            "SELECT id FROM incidents WHERE id = $1",
+            "SELECT id, incident_number FROM incidents WHERE id = $1",
             [incidentId]
         );
 
@@ -948,7 +956,8 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
              JOIN units un ON un.id = iu.unit_id
              WHERE iu.incident_id = $1
                AND iu.unit_id = $2
-               AND iu.cleared_at IS NULL`,
+               AND iu.cleared_at IS NULL
+             FOR UPDATE OF un`,
             [incidentId, unitId]
         );
 
@@ -970,6 +979,8 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
             });
         }
 
+        const unitNumber = unitResult.rows[0].unit_number;
+
         await client.query(
             `UPDATE incident_units
              SET cleared_at = NOW()
@@ -979,6 +990,32 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
             [incidentId, unitId]
         );
 
+        let unitStatusChanged = false;
+
+        if (isCountyRole(req.session.user)) {
+            const otherAssignments = await client.query(
+                `SELECT EXISTS (
+                    SELECT 1
+                    FROM incident_units
+                    WHERE unit_id = $1
+                      AND cleared_at IS NULL
+                ) AS still_assigned`,
+                [unitId]
+            );
+
+            if (!otherAssignments.rows[0].still_assigned) {
+                await client.query(
+                    `UPDATE units
+                     SET status = 'Available',
+                         destination = NULL
+                     WHERE id = $1`,
+                    [unitId]
+                );
+
+                unitStatusChanged = true;
+            }
+        }
+
         await client.query(
             `INSERT INTO incident_history
                 (incident_id, user_id, action, details)
@@ -987,8 +1024,19 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
                 incidentId,
                 req.session.user.id,
                 "Unit cleared",
-                "Unit " + unitResult.rows[0].unit_number +
+                "Unit " + unitNumber +
                 " cleared from incident."
+            ]
+        );
+
+        await client.query(
+            `INSERT INTO audit_logs (user_id, action, details)
+             VALUES ($1,$2,$3)`,
+            [
+                req.session.user.id,
+                "Unit cleared",
+                incidentResult.rows[0].incident_number +
+                ": Unit " + unitNumber + " cleared."
             ]
         );
 
@@ -997,7 +1045,10 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
         io.emit("incident-updated", { id: incidentId });
         io.emit("unit-updated", { id: unitId });
 
-        res.json({ success: true });
+        res.json({
+            success: true,
+            unitAvailable: unitStatusChanged
+        });
 
     } catch (error) {
         await client.query("ROLLBACK");
@@ -1214,6 +1265,7 @@ app.delete("/api/units/:id/assign-self", requireLogin, async (req, res) => {
 });
 
 // UPDATE UNIT STATUS AND DESTINATION
+// En-Route automatically updates active Pending/Working incidents.
 
 app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
     const unitId = validId(req.params.id);
@@ -1240,11 +1292,15 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
             ? destination
             : null;
 
+    const client = await pool.connect();
+
     try {
+        await client.query("BEGIN");
+
         let result;
 
         if (isCountyRole(user)) {
-            result = await pool.query(
+            result = await client.query(
                 `UPDATE units
                  SET status = $1, destination = $2
                  WHERE id = $3
@@ -1252,7 +1308,7 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
                 [status, savedDestination, unitId]
             );
         } else if (user.role === "agency_admin") {
-            result = await pool.query(
+            result = await client.query(
                 `UPDATE units
                  SET status = $1, destination = $2
                  WHERE id = $3 AND agency_id = $4
@@ -1260,7 +1316,7 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
                 [status, savedDestination, unitId, user.agencyId]
             );
         } else if (user.role === "member") {
-            result = await pool.query(
+            result = await client.query(
                 `UPDATE units un
                  SET status = $1, destination = $2
                  WHERE un.id = $3
@@ -1274,23 +1330,95 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
                 [status, savedDestination, unitId, user.agencyId, user.id]
             );
         } else {
+            await client.query("ROLLBACK");
             return res.status(403).json({
                 error: "You do not have permission to update unit status."
             });
         }
 
         if (!result.rowCount) {
+            await client.query("ROLLBACK");
             return res.status(404).json({
                 error: "Unit not found or you do not have permission to update it."
             });
         }
 
-        io.emit("unit-updated", result.rows[0]);
-        res.json({ success: true, unit: result.rows[0] });
+        const updatedUnit = result.rows[0];
+        const updatedIncidents = [];
+
+        if (status === "En-Route") {
+            const activeIncidents = await client.query(
+                `SELECT i.id, i.incident_number
+                 FROM incidents i
+                 JOIN incident_units iu ON iu.incident_id = i.id
+                 WHERE iu.unit_id = $1
+                   AND iu.cleared_at IS NULL
+                   AND i.status IN ('Pending', 'Working')
+                 FOR UPDATE OF i`,
+                [unitId]
+            );
+
+            for (const incident of activeIncidents.rows) {
+                const updatedIncident = await client.query(
+                    `UPDATE incidents
+                     SET status = 'En Route',
+                         updated_at = NOW()
+                     WHERE id = $1
+                     RETURNING id, incident_number, status, updated_at`,
+                    [incident.id]
+                );
+
+                await client.query(
+                    `INSERT INTO incident_history
+                        (incident_id, user_id, action, details)
+                     VALUES ($1,$2,$3,$4)`,
+                    [
+                        incident.id,
+                        user.id,
+                        "Status changed",
+                        "Unit " + updatedUnit.unit_number +
+                        " went En-Route. Incident status automatically changed to En Route."
+                    ]
+                );
+
+                await client.query(
+                    `INSERT INTO audit_logs (user_id, action, details)
+                     VALUES ($1,$2,$3)`,
+                    [
+                        user.id,
+                        "Automatic incident status update",
+                        incident.incident_number +
+                        ": Unit " + updatedUnit.unit_number +
+                        " went En-Route."
+                    ]
+                );
+
+                updatedIncidents.push(updatedIncident.rows[0]);
+            }
+        }
+
+        await client.query("COMMIT");
+
+        io.emit("unit-updated", updatedUnit);
+
+        for (const incident of updatedIncidents) {
+            io.emit("incident-updated", incident);
+        }
+
+        res.json({
+            success: true,
+            unit: updatedUnit,
+            updatedIncidents
+        });
 
     } catch (error) {
+        await client.query("ROLLBACK");
         console.error("Update unit error:", error);
-        res.status(500).json({ error: "Unable to update unit." });
+        res.status(500).json({
+            error: "Unable to update unit."
+        });
+    } finally {
+        client.release();
     }
 });
 
@@ -1420,8 +1548,6 @@ async function startServer() {
                 PRIMARY KEY (incident_id, agency_id)
             )
         `);
-
-        // DISPATCH NOTES TABLE
 
         await pool.query(`
             CREATE TABLE IF NOT EXISTS incident_notes (

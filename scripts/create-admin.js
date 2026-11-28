@@ -1,10 +1,14 @@
+
 const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
 const readline = require("readline");
 require("dotenv").config();
 
 const pool = new Pool({
-    connectionString: process.env.DATABASE_URL
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+        rejectUnauthorized: false
+    }
 });
 
 const rl = readline.createInterface({
@@ -40,7 +44,9 @@ async function main() {
         }
 
         if (!displayName || password.length < 12) {
-            throw new Error("Display name required; password must be at least 12 characters.");
+            throw new Error(
+                "Display name required; password must be at least 12 characters."
+            );
         }
 
         if (password !== confirm) {
