@@ -338,9 +338,21 @@ footer {
         <a href="/units.html" class="nav-item">Unit Status</a>
         <a href="/agencies.html" class="nav-item">Agency Directory</a>
 
+        <div class="nav-label">AGENCY MANAGEMENT</div>
+
+        <a href="/response-boxes.html"
+           class="nav-item"
+           id="responseBoxesNav"
+           style="display:none">
+            Response Box Management
+        </a>
+
         <div class="nav-label">ADMINISTRATION</div>
 
-        <a href="/admin.html" class="nav-item" id="adminNav" style="display:none">
+        <a href="/admin.html"
+           class="nav-item"
+           id="adminNav"
+           style="display:none">
             System Administration
         </a>
     </aside>
@@ -467,7 +479,7 @@ async function loadUser() {
         const user = data.user;
 
         document.getElementById("displayName").textContent =
-            user.displayName;
+            user.displayName || user.username;
 
         document.getElementById("accountUsername").textContent =
             user.username;
@@ -477,9 +489,15 @@ async function loadUser() {
 
         if (user.role === "system_admin") {
             document.getElementById("adminNav").style.display = "block";
+            document.getElementById("responseBoxesNav").style.display = "block";
+        }
+
+        if (user.role === "agency_admin") {
+            document.getElementById("responseBoxesNav").style.display = "block";
         }
 
     } catch (error) {
+        console.error("Unable to load user:", error);
         window.location.replace("/");
     }
 }
