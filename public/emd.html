@@ -1,0 +1,901 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMD Simulator | Lancaster County WebCAD</title>
+
+<script>
+(function(){
+ try{
+  if(localStorage.getItem("webcad-theme")==="night"){
+   document.documentElement.classList.add("night-mode");
+  }
+ }catch(error){}
+})();
+</script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#edf1f6;color:#26364a}
+header{background:#17365d;color:white;padding:17px 25px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:19px;margin:0 0 5px}
+header small{color:#c8d8eb}
+.account{display:flex;align-items:center;gap:12px;font-size:13px}
+header button{background:#ffffff18;color:white;border:1px solid #ffffff55;border-radius:4px;padding:8px 12px;cursor:pointer}
+nav{background:white;padding:13px 25px;border-bottom:1px solid #d5dce6}
+nav a{color:#24568b;text-decoration:none;font-size:13px;font-weight:bold;margin-right:22px}
+main{max-width:1250px;margin:25px auto;padding:0 18px}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h2{font-size:24px;margin:0}
+.heading-sub{font-size:12px;color:#718096;margin-top:6px}
+.sim-badge{background:#e8eef6;color:#315b84;padding:8px 11px;border-radius:4px;font-size:11px;font-weight:bold}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.panel{background:white;border:1px solid #d9e0e8;border-radius:6px;margin-bottom:16px;overflow:hidden}
+.panel-title{padding:14px 17px;background:#f5f7fa;border-bottom:1px solid #d9e0e8;font-size:13px;font-weight:bold;color:#294d75}
+.panel-body{padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field.full{grid-column:1/-1}
+label{font-size:11px;font-weight:bold;color:#43536a}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd4df;border-radius:4px;font:13px Arial;background:white;color:#26364a}
+textarea{min-height:75px;resize:vertical}
+.helper{font-size:11px;color:#718096;line-height:1.5}
+.question{border:1px solid #dce3eb;border-radius:5px;padding:13px;background:#fbfcfe}
+.question strong{display:block;font-size:13px;margin-bottom:10px}
+.question select{background:white}
+.question + .question{margin-top:11px}
+.classification{position:sticky;top:15px}
+.classification-display{padding:20px;text-align:center}
+.classification-code{font-size:43px;font-weight:bold;color:#1764a5}
+.classification-name{font-size:16px;font-weight:bold;margin-top:3px}
+.classification-description{font-size:11px;color:#718096;margin-top:8px;line-height:1.5}
+.classification-list{padding:0 17px 17px}
+.class-option{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #dce3eb;border-radius:4px;margin-top:8px;cursor:pointer}
+.class-option input{width:auto}
+.class-option strong{font-size:12px}
+.class-option small{display:block;color:#718096;font-size:10px;margin-top:3px}
+.override{padding:15px;border-top:1px solid #dce3eb}
+.override textarea{min-height:65px}
+#map{height:300px;border:1px solid #cbd4df;border-radius:4px}
+.location-search{display:flex;gap:8px}
+.location-search button{white-space:nowrap}
+button{border:0;border-radius:4px;padding:10px 14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.primary{background:#1764a5;color:white}
+.secondary{background:#e3e9f0;color:#34465c}
+.warning{background:#fff4dc;color:#805800;border:1px solid #eed9a5;padding:12px;border-radius:4px;font-size:11px;line-height:1.5;margin-bottom:16px}
+#message{display:none;padding:12px;border-radius:4px;margin-bottom:15px;font-size:13px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin:18px 0}
+.audit{font-size:11px;color:#66788c;line-height:1.6}
+.audit strong{color:#34465c}
+#mapStatus,#coordinateStatus{font-size:11px;color:#718096;margin-top:6px}
+.night-mode body{background:#111820;color:#d6e0eb}
+.night-mode header{background:#101b2a}
+.night-mode nav,.night-mode .panel{background:#1a2633;border-color:#2c3b4b}
+.night-mode nav{border-bottom-color:#2c3b4b}
+.night-mode nav a{color:#91c5ff}
+.night-mode h2{color:#e0eaf5}
+.night-mode .panel-title{background:#243343;color:#c6d8eb;border-color:#2c3b4b}
+.night-mode label,.night-mode .audit strong{color:#c4d2e1}
+.night-mode input,.night-mode select,.night-mode textarea{background:#111c28;color:#d6e0eb;border-color:#3a4b5d}
+.night-mode .question{background:#172330;border-color:#35485b}
+.night-mode .class-option{border-color:#35485b}
+.night-mode .classification-description,.night-mode .helper,.night-mode .audit{color:#9aabbd}
+.night-mode .override{border-color:#35485b}
+.night-mode .secondary{background:#304155;color:#dce8f5}
+.night-mode .sim-badge{background:#263f5a;color:#b9d9fa}
+.night-mode .warning{background:#40371f;color:#f1d18b;border-color:#65542b}
+.night-mode .classification-code{color:#91c5ff}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.classification{position:static}}
+@media(max-width:600px){
+ header{padding:13px;align-items:flex-start}
+ header h1{font-size:15px}
+ .account{flex-wrap:wrap;justify-content:flex-end}
+ nav{padding:12px}
+ nav a{margin-right:12px}
+ .page-heading{align-items:flex-start;flex-direction:column}
+ .panel-body{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .location-search{flex-direction:column}
+ .location-search button{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div>
+  <h1>LANCASTER COUNTY WEBCAD</h1>
+  <small>EMERGENCY DISPATCH SIMULATOR</small>
+ </div>
+ <div class="account">
+  <span id="userName">Loading account...</span>
+  <button id="themeButton" type="button">🌙 Night Mode</button>
+ </div>
+</header>
+
+<nav>
+ <a href="/dashboard.html">Dashboard</a>
+ <a href="/incidents.html">Incidents</a>
+ <a href="/new-incident.html">New Incident</a>
+ <a href="/emd.html">EMD Simulator</a>
+</nav>
+
+<main>
+
+ <div class="page-heading">
+  <div>
+   <h2>Emergency Medical Dispatch</h2>
+   <div class="heading-sub">Structured roleplay call-taking and incident entry</div>
+  </div>
+  <span class="sim-badge">SIMULATION ONLY</span>
+ </div>
+
+ <div class="warning">
+  <strong>Simulation notice:</strong> This is an original roleplay simulator, not ProQA and not a real emergency medical dispatch protocol. Its questions and automatic classifications must not be used to assess real patients or determine actual emergency responses.
+ </div>
+
+ <div id="message"></div>
+
+ <div class="layout">
+  <div>
+
+   <section class="panel">
+    <div class="panel-title">01 — CALLER INFORMATION</div>
+    <div class="panel-body">
+     <div class="field">
+      <label for="caller">CALLER NAME</label>
+      <input id="caller" placeholder="Enter caller name">
+     </div>
+     <div class="field">
+      <label for="phone">CALLBACK NUMBER</label>
+      <input id="phone" type="tel" placeholder="Enter callback number">
+     </div>
+     <div class="field full">
+      <label for="callerRelationship">CALLER ROLE</label>
+      <select id="callerRelationship">
+       <option value="">Select caller role</option>
+       <option>Person reporting the incident</option>
+       <option>Person at the location</option>
+       <option>Family member or acquaintance</option>
+       <option>Other reporting party</option>
+      </select>
+     </div>
+    </div>
+   </section>
+
+   <section class="panel">
+    <div class="panel-title">02 — INCIDENT LOCATION</div>
+    <div class="panel-body">
+     <div class="field full">
+      <label for="location">STREET ADDRESS / LOCATION *</label>
+      <div class="location-search">
+       <input id="location" placeholder="Address, municipality, or location">
+       <button class="primary" id="findLocation" type="button">FIND LOCATION</button>
+      </div>
+     </div>
+     <div class="field full">
+      <label for="locationResults">ADDRESS SEARCH RESULTS</label>
+      <select id="locationResults" disabled>
+       <option value="">Search for an address first</option>
+      </select>
+     </div>
+     <div class="field full">
+      <label>MAP LOCATION</label>
+      <div id="map"></div>
+      <div id="mapStatus">Loading map...</div>
+      <div id="coordinateStatus">No coordinates selected.</div>
+     </div>
+     <div class="field">
+      <label for="municipality">MUNICIPALITY</label>
+      <input id="municipality" placeholder="Municipality">
+     </div>
+     <div class="field">
+      <label for="crossStreet">CROSS STREET / AREA</label>
+      <input id="crossStreet" placeholder="Cross street or landmark">
+     </div>
+    </div>
+   </section>
+
+   <section class="panel">
+    <div class="panel-title">03 — ROLEPLAY CALL INTAKE</div>
+    <div class="panel-body">
+     <div class="field full">
+      <label for="callType">REPORTED INCIDENT TYPE *</label>
+      <select id="callType">
+       <option value="">Select reported incident type</option>
+       <option value="medical">Medical assistance request</option>
+       <option value="injury">Reported injury</option>
+       <option value="illness">Reported illness</option>
+       <option value="facility">Facility or public-location request</option>
+       <option value="other">Other assistance request</option>
+      </select>
+      <span class="helper">This selection is used only by the fictional roleplay classification rules.</span>
+     </div>
+
+     <div class="field full">
+      <div class="question">
+       <strong>Question 1 — What best describes the reported situation?</strong>
+       <select id="scenario">
+        <option value="">Select a roleplay scenario</option>
+        <option value="routine">Routine assistance request</option>
+        <option value="time">Time-sensitive assistance request</option>
+        <option value="urgent">Urgent assistance request</option>
+        <option value="priority">High-priority roleplay incident</option>
+        <option value="special">Specialized resource or coordination request</option>
+       </select>
+       <span class="helper">Choose the scenario category used for this fictional exercise.</span>
+      </div>
+
+      <div class="question">
+       <strong>Question 2 — Is the caller able to provide the requested information?</strong>
+       <select id="information">
+        <option value="">Select an answer</option>
+        <option value="complete">Yes — information is available</option>
+        <option value="limited">Some information is available</option>
+        <option value="unknown">Information is currently unknown</option>
+       </select>
+      </div>
+
+      <div class="question">
+       <strong>Question 3 — Does the roleplay scenario require additional coordination?</strong>
+       <select id="coordination">
+        <option value="">Select an answer</option>
+        <option value="no">No additional coordination indicated</option>
+        <option value="agency">Additional agency coordination requested</option>
+        <option value="special">Specialized coordination requested</option>
+       </select>
+      </div>
+
+      <div class="question">
+       <strong>Question 4 — What is the caller's current ability to communicate?</strong>
+       <select id="communication">
+        <option value="">Select an answer</option>
+        <option value="normal">Caller can communicate normally</option>
+        <option value="limited">Communication is limited</option>
+        <option value="unavailable">Caller is unavailable to continue</option>
+       </select>
+      </div>
+     </div>
+
+     <div class="field full">
+      <label for="callNotes">CALL-TAKER NOTES</label>
+      <textarea id="callNotes" placeholder="Enter the caller's statements and roleplay information..."></textarea>
+     </div>
+    </div>
+   </section>
+
+   <section class="panel">
+    <div class="panel-title">04 — WEB CAD INCIDENT DETAILS</div>
+    <div class="panel-body">
+     <div class="field">
+      <label for="priority">CAD PRIORITY *</label>
+      <select id="priority" required>
+       <option value="">Select CAD priority</option>
+      </select>
+      <span class="helper">Dispatcher-selected roleplay CAD priority. Not automatically determined by the EMD classification.</span>
+     </div>
+     <div class="field">
+      <label for="agency">PRIMARY AGENCY</label>
+      <input id="agency" placeholder="Enter primary agency">
+     </div>
+     <div class="field full">
+      <label for="natureSearch">SEARCH CALL NATURE *</label>
+      <input id="natureSearch" type="search" placeholder="Search available EMS call natures">
+      <select id="nature" required size="5">
+       <option value="">Loading call natures...</option>
+      </select>
+      <span class="helper" id="natureHelp">Select a call nature.</span>
+     </div>
+     <div class="field full">
+      <label for="additionalComments">ADDITIONAL DISPATCH INFORMATION</label>
+      <textarea id="additionalComments" placeholder="Additional incident information..."></textarea>
+     </div>
+    </div>
+   </section>
+
+   <div class="actions">
+    <button type="button" class="secondary" onclick="location.href='/incidents.html'">CANCEL</button>
+    <button type="button" class="secondary" id="resetButton">RESET FORM</button>
+    <button type="button" class="primary" id="createButton">CREATE WEB CAD INCIDENT</button>
+   </div>
+
+  </div>
+
+  <aside>
+   <section class="panel classification">
+    <div class="panel-title">05 — AUTOMATIC CLASSIFICATION</div>
+
+    <div class="classification-display">
+     <div class="classification-code" id="classificationCode">—</div>
+     <div class="classification-name" id="classificationName">Awaiting answers</div>
+     <div class="classification-description" id="classificationDescription">
+      Complete the roleplay questions to calculate a simulated classification.
+     </div>
+    </div>
+
+    <div class="classification-list">
+     <div class="helper"><strong>DISPATCHER CLASSIFICATION REVIEW</strong></div>
+
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="Ω">
+      <span><strong>Ω — Omega</strong><small>Not used by this simulator</small></span>
+     </label>
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="A">
+      <span><strong>A — Alpha</strong><small>Class 3</small></span>
+     </label>
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="B">
+      <span><strong>B — Beta</strong><small>Class 2</small></span>
+     </label>
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="C">
+      <span><strong>C — Charlie</strong><small>Class 1</small></span>
+     </label>
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="D">
+      <span><strong>D — Delta</strong><small>Class 1</small></span>
+     </label>
+     <label class="class-option">
+      <input type="radio" name="finalClass" value="E">
+      <span><strong>E — Echo</strong><small>Class 1</small></span>
+     </label>
+    </div>
+
+    <div class="override">
+     <label for="overrideReason">MANUAL OVERRIDE REASON</label>
+     <textarea id="overrideReason" placeholder="Required if changing the automatic classification..."></textarea>
+     <div class="helper" style="margin-top:7px" id="overrideStatus">No manual override selected.</div>
+    </div>
+
+    <div style="padding:0 16px 16px">
+     <div class="audit" id="auditSummary">
+      <strong>Classification history</strong><br>
+      Automatic: Not assigned<br>
+      Final: Not assigned
+     </div>
+    </div>
+   </section>
+  </aside>
+ </div>
+
+ <div class="helper" style="text-align:center;margin:15px 0 22px">
+  Lancaster County WebCAD — Simulation environment. Not connected to public-safety networks.
+ </div>
+
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let natureConfiguration = {};
+let incidentLatitude = null;
+let incidentLongitude = null;
+let map = null;
+let marker = null;
+let searchResults = [];
+let automaticClassification = null;
+let classificationDescription = "";
+
+const classNames = {
+ "Ω":"Omega",
+ "A":"Alpha",
+ "B":"Beta",
+ "C":"Charlie",
+ "D":"Delta",
+ "E":"Echo"
+};
+
+const classDescriptions = {
+ "Ω":"Not used by this simulator.",
+ "A":"Class 3 — roleplay classification.",
+ "B":"Class 2 — roleplay classification.",
+ "C":"Class 1 — roleplay classification.",
+ "D":"Class 1 — roleplay classification.",
+ "E":"Class 1 — roleplay classification."
+};
+
+function el(id){
+ return document.getElementById(id);
+}
+
+function showMessage(message,success=false){
+ const box=el("message");
+ box.textContent=message;
+ box.style.display="block";
+ box.style.background=success?"#e6f4ea":"#fdeaea";
+ box.style.color=success?"#21643b":"#9b2525";
+ box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function applyTheme(){
+ const night=document.documentElement.classList.contains("night-mode");
+ el("themeButton").textContent=night?"☀️ Day Mode":"🌙 Night Mode";
+}
+
+el("themeButton").addEventListener("click",()=>{
+ const night=document.documentElement.classList.toggle("night-mode");
+ try{
+  localStorage.setItem("webcad-theme",night?"night":"day");
+ }catch(error){}
+ applyTheme();
+});
+
+async function api(url){
+ const response=await fetch(url);
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Request failed.");
+ return data;
+}
+
+async function loadUser(){
+ try{
+  const data=await api("/api/me");
+  const user=data.user||data;
+  el("userName").textContent=
+   user.displayName||user.display_name||user.username||"Logged In";
+ }catch(error){
+  location.href="/";
+ }
+}
+
+async function loadIncidentSetup(){
+ const data=await api("/api/incident-setup");
+ natureConfiguration=data.natures||{};
+
+ const priority=el("priority");
+ priority.innerHTML='<option value="">Select CAD priority</option>';
+
+ (data.priorities||[]).forEach(value=>{
+  const option=document.createElement("option");
+  option.value=value;
+  option.textContent=value;
+  priority.appendChild(option);
+ });
+
+ updateNatureOptions();
+}
+
+function getNatureList(){
+ return natureConfiguration.EMS||[];
+}
+
+function updateNatureOptions(){
+ const query=el("natureSearch").value.trim().toLowerCase();
+ const select=el("nature");
+ const filtered=getNatureList().filter(item=>
+  String(item).toLowerCase().includes(query)
+ );
+
+ select.innerHTML="";
+ const placeholder=document.createElement("option");
+ placeholder.value="";
+ placeholder.textContent="Select an EMS call nature";
+ select.appendChild(placeholder);
+
+ filtered.forEach(item=>{
+  const option=document.createElement("option");
+  option.value=item;
+  option.textContent=item;
+  select.appendChild(option);
+ });
+
+ el("natureHelp").textContent=
+  filtered.length+" EMS call nature(s) available.";
+}
+
+/*
+ Fictional roleplay classification.
+ These rules are based only on the selected scenario category.
+ They are not medical triage rules.
+*/
+function calculateClassification(){
+ const scenario=el("scenario").value;
+ const callType=el("callType").value;
+ const information=el("information").value;
+ const coordination=el("coordination").value;
+ const communication=el("communication").value;
+
+ if(!scenario||!callType||!information||!coordination||!communication){
+  automaticClassification=null;
+  el("classificationCode").textContent="—";
+  el("classificationName").textContent="Awaiting answers";
+  el("classificationDescription").textContent=
+   "Complete all four roleplay questions and select a reported incident type.";
+  updateAudit();
+  return;
+ }
+
+ let result="A";
+ let explanation="Routine roleplay assistance scenario.";
+
+ if(scenario==="time"){
+  result="B";
+  explanation="Time-sensitive roleplay assistance scenario.";
+ }
+
+ if(scenario==="urgent"){
+  result="C";
+  explanation="Urgent roleplay assistance scenario.";
+ }
+
+ if(scenario==="priority"){
+  result="D";
+  explanation="High-priority roleplay scenario.";
+ }
+
+ if(scenario==="special"){
+  result="E";
+  explanation="Specialized resource or coordination roleplay scenario.";
+ }
+
+ /*
+ The remaining answers are recorded as call-taking context.
+ They do not independently increase or decrease a classification.
+ */
+ automaticClassification=result;
+ classificationDescription=explanation;
+
+ el("classificationCode").textContent=result;
+ el("classificationName").textContent=classNames[result];
+ el("classificationDescription").textContent=
+  explanation+" "+classDescriptions[result];
+
+ const current=getFinalClassification();
+
+ if(!current||current===lastAutomaticSelection){
+  selectFinalClassification(result);
+ }
+
+ lastAutomaticSelection=result;
+ updateAudit();
+}
+
+let lastAutomaticSelection=null;
+
+function getFinalClassification(){
+ const selected=document.querySelector('input[name="finalClass"]:checked');
+ return selected?selected.value:null;
+}
+
+function selectFinalClassification(value){
+ const radio=document.querySelector(
+  'input[name="finalClass"][value="'+value+'"]'
+ );
+ if(radio)radio.checked=true;
+ updateOverrideStatus();
+}
+
+function updateOverrideStatus(){
+ const final=getFinalClassification();
+ const reason=el("overrideReason").value.trim();
+
+ if(!automaticClassification){
+  el("overrideStatus").textContent="Complete the roleplay questions first.";
+  return;
+ }
+
+ if(final&&final!==automaticClassification){
+  el("overrideStatus").textContent=
+   "Manual override selected. A reason is required before incident creation.";
+ }else{
+  el("overrideStatus").textContent="No manual override selected.";
+ }
+
+ updateAudit();
+}
+
+function updateAudit(){
+ const final=getFinalClassification();
+ const overridden=automaticClassification&&final&&
+  final!==automaticClassification;
+
+ el("auditSummary").innerHTML=
+  "<strong>Classification history</strong><br>"+
+  "Automatic: "+(automaticClassification?
+   automaticClassification+" — "+classNames[automaticClassification]:"Not assigned")+
+  "<br>Final: "+(final?final+" — "+classNames[final]:"Not assigned")+
+  (overridden?"<br>Manual override: Yes":"<br>Manual override: No")+
+  (overridden?"<br>Reason: "+escapeHTML(el("overrideReason").value.trim()||"Not entered"):"");
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[c]));
+}
+
+document.querySelectorAll('input[name="finalClass"]').forEach(radio=>{
+ radio.addEventListener("change",updateOverrideStatus);
+});
+
+el("overrideReason").addEventListener("input",updateOverrideStatus);
+
+["scenario","callType","information","coordination","communication"].forEach(id=>{
+ el(id).addEventListener("change",calculateClassification);
+});
+
+el("natureSearch").addEventListener("input",updateNatureOptions);
+
+/* MAP */
+
+function initializeMap(){
+ map=L.map("map").setView([40.05,-76.25],10);
+
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+  maxZoom:19,
+  attribution:"&copy; OpenStreetMap contributors"
+ }).addTo(map);
+
+ el("mapStatus").textContent="Map ready. Search for an address.";
+
+ fetch("/maps/municipalities.geojson")
+  .then(response=>{
+   if(!response.ok)throw new Error("Boundary file unavailable.");
+   return response.json();
+  })
+  .then(data=>{
+   const layer=L.geoJSON(data,{
+    style:{
+     color:"#526b88",
+     weight:1.3,
+     fillColor:"#dce5ef",
+     fillOpacity:.12
+    },
+    onEachFeature:(feature,item)=>{
+     const name=feature.properties?.MUNICIPALI||
+      feature.properties?.municipality||
+      feature.properties?.NAME;
+     if(name)item.bindTooltip(name);
+    }
+   }).addTo(map);
+
+   if(layer.getBounds().isValid()){
+    map.fitBounds(layer.getBounds(),{padding:[12,12]});
+   }
+   el("mapStatus").textContent="Municipality boundaries loaded.";
+   setTimeout(()=>map.invalidateSize(),200);
+  })
+  .catch(()=>{
+   el("mapStatus").textContent=
+    "Municipality boundaries unavailable. Address search is still available.";
+  });
+
+ map.on("click",event=>{
+  setLocation(event.latlng.lat,event.latlng.lng,"Manually selected map location");
+ });
+}
+
+function setLocation(lat,lon,label){
+ incidentLatitude=Number(lat);
+ incidentLongitude=Number(lon);
+
+ if(marker)map.removeLayer(marker);
+
+ marker=L.marker([incidentLatitude,incidentLongitude]).addTo(map);
+ marker.bindPopup("<strong>Incident location</strong><br>"+escapeHTML(label)).openPopup();
+ map.setView([incidentLatitude,incidentLongitude],15);
+
+ el("coordinateStatus").textContent=
+  "Selected coordinates: "+incidentLatitude.toFixed(6)+", "+
+  incidentLongitude.toFixed(6);
+}
+
+async function findLocation(){
+ const address=el("location").value.trim();
+ if(!address){
+  showMessage("Enter an incident location first.");
+  return;
+ }
+
+ const button=el("findLocation");
+ button.disabled=true;
+ button.textContent="SEARCHING...";
+
+ try{
+  const query=address+", Lancaster County, Pennsylvania, USA";
+  const url="https://nominatim.openstreetmap.org/search?"+
+   new URLSearchParams({
+    q:query,format:"jsonv2",addressdetails:"1",limit:"5",countrycodes:"us"
+   });
+
+  const response=await fetch(url,{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Address search service is unavailable.");
+
+  searchResults=await response.json();
+  if(!searchResults.length)throw new Error("No matching address was found.");
+
+  const select=el("locationResults");
+  select.innerHTML="";
+
+  searchResults.forEach((item,index)=>{
+   const option=document.createElement("option");
+   option.value=index;
+   option.textContent=item.display_name;
+   select.appendChild(option);
+  });
+
+  select.disabled=false;
+  select.selectedIndex=0;
+  selectLocationResult();
+  showMessage("Address results found. Verify the selected map location.",true);
+
+ }catch(error){
+  showMessage(error.message);
+ }finally{
+  button.disabled=false;
+  button.textContent="FIND LOCATION";
+ }
+}
+
+function selectLocationResult(){
+ const index=Number(el("locationResults").value);
+ const result=searchResults[index];
+ if(!result)return;
+
+ setLocation(Number(result.lat),Number(result.lon),result.display_name);
+
+ const address=result.address||{};
+ const municipality=address.city||address.town||address.village||
+  address.borough||address.hamlet||address.county;
+
+ if(municipality)el("municipality").value=municipality;
+}
+
+el("findLocation").addEventListener("click",findLocation);
+el("locationResults").addEventListener("change",selectLocationResult);
+
+el("location").addEventListener("input",()=>{
+ incidentLatitude=null;
+ incidentLongitude=null;
+ searchResults=[];
+ el("locationResults").innerHTML='<option value="">Search again</option>';
+ el("locationResults").disabled=true;
+ if(marker&&map){
+  map.removeLayer(marker);
+  marker=null;
+ }
+ el("coordinateStatus").textContent="Address changed. Search again to select coordinates.";
+});
+
+/* CREATE INCIDENT */
+
+async function createIncident(){
+ const finalClassification=getFinalClassification();
+ const reason=el("overrideReason").value.trim();
+ const overridden=automaticClassification&&
+  finalClassification!==automaticClassification;
+
+ if(!automaticClassification){
+  showMessage("Complete all roleplay questions before creating an incident.");
+  return;
+ }
+
+ if(!finalClassification){
+  showMessage("Select a final classification.");
+  return;
+ }
+
+ if(overridden&&!reason){
+  showMessage("Enter a reason for the manual classification override.");
+  el("overrideReason").focus();
+  return;
+ }
+
+ if(!el("location").value.trim()){
+  showMessage("Enter an incident location.");
+  return;
+ }
+
+ if(incidentLatitude===null||incidentLongitude===null){
+  showMessage("Find and select the incident location on the map first.");
+  return;
+ }
+
+ if(!el("priority").value||!el("nature").value){
+  showMessage("Select a CAD priority and call nature.");
+  return;
+ }
+
+ const button=el("createButton");
+ button.disabled=true;
+ button.textContent="CREATING INCIDENT...";
+
+ const intakeNotes=[
+  "EMD ROLEPLAY SIMULATOR",
+  "Automatic classification: "+automaticClassification+" — "+classNames[automaticClassification],
+  "Final classification: "+finalClassification+" — "+classNames[finalClassification],
+  "Manual override: "+(overridden?"YES":"NO"),
+  overridden?"Override reason: "+reason:"",
+  "Reported incident type: "+el("callType").selectedOptions[0].textContent,
+  "Scenario category: "+el("scenario").selectedOptions[0].textContent,
+  "Information availability: "+el("information").selectedOptions[0].textContent,
+  "Additional coordination: "+el("coordination").selectedOptions[0].textContent,
+  "Communication: "+el("communication").selectedOptions[0].textContent,
+  "Caller role: "+(el("callerRelationship").value||"Not provided"),
+  "Caller notes: "+el("callNotes").value.trim(),
+  "Additional dispatch information: "+el("additionalComments").value.trim()
+ ].filter(Boolean).join("\n");
+
+ const incident={
+  type:"EMS",
+  priority:el("priority").value,
+  nature:el("nature").value,
+  agency:el("agency").value.trim(),
+  location:el("location").value.trim(),
+  municipality:el("municipality").value.trim(),
+  crossStreet:el("crossStreet").value.trim(),
+  caller:el("caller").value.trim(),
+  phone:el("phone").value.trim(),
+  comments:intakeNotes,
+  latitude:incidentLatitude,
+  longitude:incidentLongitude
+ };
+
+ try{
+  const response=await fetch("/api/incidents",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(incident)
+  });
+
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Unable to create incident.");
+
+  const incidentNumber=result.incidentNo||
+   result.incident_no||
+   result.incident?.incident_number||
+   result.id||
+   "Created";
+
+  showMessage("WebCAD incident created successfully. Incident #: "+incidentNumber,true);
+
+  setTimeout(()=>{
+   if(result.incident?.id){
+    location.href="/incident-details.html?id="+encodeURIComponent(result.incident.id);
+   }else if(result.id){
+    location.href="/incident-details.html?id="+encodeURIComponent(result.id);
+   }else{
+    location.href="/incidents.html";
+   }
+  },1500);
+
+ }catch(error){
+  showMessage(error.message||"Unable to create the incident.");
+  button.disabled=false;
+  button.textContent="CREATE WEB CAD INCIDENT";
+ }
+}
+
+el("createButton").addEventListener("click",createIncident);
+
+el("resetButton").addEventListener("click",()=>{
+ if(!confirm("Reset the EMD call-taking form?"))return;
+ location.reload();
+});
+
+/* STARTUP */
+
+async function initializePage(){
+ applyTheme();
+ await loadUser();
+
+ try{
+  await loadIncidentSetup();
+ }catch(error){
+  showMessage(error.message||"Unable to load incident setup.");
+ }
+
+ initializeMap();
+}
+
+initializePage();
+</script>
+
+</body>
+</html>

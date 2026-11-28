@@ -110,6 +110,24 @@ header {
 
 .nav-item:hover { background:#f0f4f8; }
 
+.nav-item.emd-link {
+    border:1px solid #d5e4f3;
+    background:#f4f8fc;
+    color:#174d80;
+    font-weight:600;
+}
+
+.nav-item.emd-link:hover {
+    background:#e8f0f9;
+}
+
+.nav-item.emd-link::before {
+    content:"●";
+    color:#2c8b61;
+    font-size:9px;
+    margin-right:9px;
+}
+
 main { flex:1; padding:28px; min-width:0; }
 
 .page-heading {
@@ -254,6 +272,17 @@ footer {
 }
 
 .night-mode .nav-item:hover { background:#253445; }
+
+.night-mode .nav-item.emd-link {
+    background:#20364b;
+    border-color:#35516b;
+    color:#a8d1fa;
+}
+
+.night-mode .nav-item.emd-link:hover {
+    background:#29445e;
+}
+
 .night-mode .page-heading h2 { color:#d9e9fa; }
 .night-mode .page-heading p { color:#91a1b3; }
 
@@ -337,6 +366,12 @@ footer {
         <a href="/incidents.html" class="nav-item">Incidents</a>
         <a href="/units.html" class="nav-item">Unit Status</a>
         <a href="/agencies.html" class="nav-item">Agency Directory</a>
+
+        <div class="nav-label">DISPATCH OPERATIONS</div>
+
+        <a href="/emd.html" class="nav-item emd-link">
+            EMD Simulator
+        </a>
 
         <div class="nav-label">AGENCY MANAGEMENT</div>
 
@@ -434,11 +469,27 @@ footer {
                     </div>
                 </div>
 
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Dispatch Operations</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="agency">
+                            <strong>EMD Simulator</strong>
+                            <span>Structured roleplay call-taking and dispatch workflow</span>
+                        </div>
+                        <a href="/emd.html" class="nav-item emd-link">
+                            Open EMD Simulator →
+                        </a>
+                    </div>
+                </div>
+
             </section>
         </div>
 
         <p class="notice">
             Simulation environment. Not connected to public-safety networks.
+            The EMD simulator is for fictional roleplay and is not a clinical decision-support system.
         </p>
 
     </main>
