@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+
+node_modules/
+*.dump
+webcad_backup*
+server-backup*
+server-before-*
+Lancaster-County-WebCAD/
+*-before-call-natures.html

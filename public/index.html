@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lancaster County WebCAD</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #edf2f7;
+            display: flex;
+            flex-direction: column;
+            color: #243247;
+        }
+
+        header {
+            height: 76px;
+            background: #17365d;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 0 40px;
+            box-shadow: 0 2px 8px #0002;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo {
+            width: 42px;
+            height: 42px;
+            border: 2px solid #ffffff88;
+            border-radius: 6px;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .brand h1 {
+            font-size: 19px;
+            letter-spacing: .3px;
+        }
+
+        .brand p {
+            font-size: 11px;
+            color: #c6d6e9;
+            margin-top: 3px;
+            letter-spacing: 1px;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 35px 18px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            border: 1px solid #dce3eb;
+            border-radius: 9px;
+            box-shadow: 0 8px 30px #23354d12;
+            overflow: hidden;
+        }
+
+        .card-heading {
+            padding: 28px 32px 22px;
+            border-bottom: 1px solid #e7edf3;
+        }
+
+        .card-heading h2 {
+            font-size: 23px;
+            color: #17365d;
+            margin-bottom: 7px;
+        }
+
+        .card-heading p {
+            font-size: 13px;
+            color: #718096;
+        }
+
+        form {
+            padding: 28px 32px 32px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #34445a;
+        }
+
+        input {
+            width: 100%;
+            height: 45px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 0 12px;
+            font-size: 14px;
+            margin-bottom: 21px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #2865a5;
+            box-shadow: 0 0 0 3px #2865a51c;
+        }
+
+        button {
+            width: 100%;
+            height: 46px;
+            border: none;
+            border-radius: 5px;
+            background: #1d5287;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 3px;
+        }
+
+        button:hover {
+            background: #16436f;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        #message {
+            display: none;
+            margin-top: 17px;
+            padding: 11px;
+            border-radius: 5px;
+            font-size: 13px;
+        }
+
+        #message.error {
+            display: block;
+            color: #9b2525;
+            background: #fff0f0;
+            border: 1px solid #f2cccc;
+        }
+
+        footer {
+            padding: 18px;
+            text-align: center;
+            font-size: 11px;
+            color: #748195;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 500px) {
+            header {
+                padding: 0 18px;
+            }
+
+            .card-heading,
+            form {
+                padding-left: 23px;
+                padding-right: 23px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">LC</div>
+        <div>
+            <h1>LANCASTER COUNTY WEBCAD</h1>
+            <p>COUNTYWIDE DISPATCH SYSTEM</p>
+        </div>
+    </div>
+</header>
+
+<main>
+    <section class="login-card">
+        <div class="card-heading">
+            <h2>System Sign In</h2>
+            <p>Sign in with your authorized account credentials.</p>
+        </div>
+
+        <form id="loginForm">
+            <label for="username">Username</label>
+            <input
+                id="username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                required
+                maxlength="40"
+                placeholder="Enter username"
+            >
+
+            <label for="password">Password</label>
+            <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="Enter password"
+            >
+
+            <button id="loginButton" type="submit">Sign In</button>
+            <div id="message" role="alert"></div>
+        </form>
+    </section>
+</main>
+
+<footer>
+    Lancaster County WebCAD<br>
+    Simulation environment — not connected to public-safety networks.
+</footer>
+
+<script>
+const form = document.getElementById("loginForm");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    message.className = "";
+    message.textContent = "";
+    button.disabled = true;
+    button.textContent = "Signing in...";
+
+    try {
+        const response = await fetch("/api/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username: document.getElementById("username").value,
+                password: document.getElementById("password").value
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Unable to sign in.");
+        }
+
+        window.location.href = "/dashboard.html";
+
+    } catch (error) {
+        message.textContent = error.message;
+        message.className = "error";
+    } finally {
+        button.disabled = false;
+        button.textContent = "Sign In";
+    }
+});
+</script>
+
+</body>
+</html>

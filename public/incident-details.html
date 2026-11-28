@@ -1,0 +1,962 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incident Details | Lancaster County WebCAD</title>
+
+<script>
+(function(){
+    try {
+        if(localStorage.getItem("webcad-theme")==="night"){
+            document.documentElement.classList.add("night-mode");
+        }
+    } catch(error){}
+})();
+</script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+    margin:0;
+    background:#f1f5f9;
+    color:#172033;
+    font-family:Arial,sans-serif;
+    transition:background .2s,color .2s;
+}
+
+header{
+    background:#123b65;
+    color:white;
+    padding:20px 28px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+}
+
+header h1{margin:0;font-size:23px}
+header p{margin:6px 0 0;color:#d5e5f5}
+
+#themeButton{
+    background:#ffffff18;
+    color:white;
+    border:1px solid #ffffff66;
+    border-radius:5px;
+    padding:9px 13px;
+    white-space:nowrap;
+}
+
+nav{
+    background:white;
+    padding:13px 28px;
+    border-bottom:1px solid #dce3eb;
+}
+
+a{color:#1762a5;text-decoration:none;font-weight:bold}
+
+main{max-width:1200px;margin:25px auto;padding:0 18px}
+
+.panel{
+    background:white;
+    border:1px solid #dce3eb;
+    border-radius:9px;
+    padding:20px;
+    margin-bottom:18px;
+    box-shadow:0 2px 5px #00000008;
+}
+
+.panel h2{
+    font-size:18px;
+    margin:0 0 18px;
+    color:#173e65;
+    border-bottom:1px solid #e5eaf0;
+    padding-bottom:12px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+    gap:17px;
+}
+
+.field label{
+    display:block;
+    font-size:12px;
+    color:#64748b;
+    font-weight:bold;
+    text-transform:uppercase;
+    margin-bottom:6px;
+}
+
+.field div{font-size:15px;overflow-wrap:anywhere}
+
+select,input,textarea,button{
+    padding:11px 13px;
+    border-radius:6px;
+    border:1px solid #cbd5e1;
+    font-size:14px;
+}
+
+select,input,textarea{
+    background:white;
+    min-width:220px;
+    max-width:100%;
+    color:#172033;
+}
+
+textarea{
+    width:100%;
+    min-width:0;
+    resize:vertical;
+    font-family:Arial,sans-serif;
+    line-height:1.5;
+}
+
+button{
+    background:#1762a5;
+    color:white;
+    border:0;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{background:#104b80}
+button.danger{background:#b42318}
+button.danger:hover{background:#8f1b13}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+.muted{color:#64748b}
+
+.status{
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:20px;
+    background:#e0edfb;
+    color:#174d7c;
+    font-weight:bold;
+}
+
+.unit{
+    border:1px solid #dce3eb;
+    border-radius:7px;
+    padding:14px;
+    margin:10px 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+.unit strong{display:block;margin-bottom:5px}
+
+.history{
+    border-left:3px solid #1762a5;
+    padding:3px 0 15px 15px;
+    margin:12px 0;
+}
+
+.history strong{display:block;margin-bottom:5px}
+.history small{color:#64748b}
+
+.message{
+    padding:12px;
+    border-radius:6px;
+    margin:12px 0;
+    display:none;
+}
+
+.error{background:#fee2e2;color:#991b1b}
+.success{background:#dcfce7;color:#166534}
+
+pre{
+    white-space:pre-wrap;
+    font-family:Arial,sans-serif;
+    margin:0;
+}
+
+.edit-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:16px;
+    margin-bottom:15px;
+}
+
+.edit-field label{
+    display:block;
+    font-size:12px;
+    color:#64748b;
+    font-weight:bold;
+    text-transform:uppercase;
+    margin-bottom:7px;
+}
+
+.edit-field select,.edit-field input{
+    width:100%;
+    min-width:0;
+}
+
+.edit-field select[size]{height:180px}
+
+.note-form{
+    margin-top:18px;
+    padding-top:18px;
+    border-top:1px solid #e5eaf0;
+}
+
+.note-form label{
+    display:block;
+    font-size:12px;
+    color:#64748b;
+    font-weight:bold;
+    text-transform:uppercase;
+    margin-bottom:8px;
+}
+
+.note-form button{margin-top:10px}
+
+.note-card{
+    border:1px solid #dce3eb;
+    border-left:4px solid #1762a5;
+    border-radius:7px;
+    padding:14px;
+    margin:12px 0;
+}
+
+.note-meta{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:9px;
+}
+
+.note-meta strong{color:#173e65}
+.note-meta small{color:#64748b}
+
+.note-text{
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    line-height:1.5;
+}
+
+/* NIGHT MODE */
+
+.night-mode body{
+    background:#111820;
+    color:#d6e0eb;
+}
+
+.night-mode header{background:#101b2a}
+
+.night-mode nav{
+    background:#182330;
+    border-bottom-color:#2c3b4b;
+}
+
+.night-mode nav a{color:#91c5ff}
+
+.night-mode .panel{
+    background:#1a2633;
+    border-color:#2c3b4b;
+    box-shadow:0 2px 5px #0003;
+}
+
+.night-mode .panel h2{
+    color:#d9e9fa;
+    border-bottom-color:#354657;
+}
+
+.night-mode .field label,
+.night-mode .edit-field label,
+.night-mode .note-form label{
+    color:#9eafc2;
+}
+
+.night-mode .field div{color:#d6e0eb}
+
+.night-mode .muted{color:#9aaabd}
+
+.night-mode select,
+.night-mode input,
+.night-mode textarea{
+    background:#111c28;
+    color:#d6e0eb;
+    border-color:#3a4b5d;
+}
+
+.night-mode select option{
+    background:#182330;
+    color:#d6e0eb;
+}
+
+.night-mode select:focus,
+.night-mode input:focus,
+.night-mode textarea:focus{
+    outline:2px solid #477eae;
+    outline-offset:1px;
+}
+
+.night-mode .status{
+    background:#263f5a;
+    color:#a6d1ff;
+}
+
+.night-mode .unit{
+    border-color:#354657;
+    background:#172330;
+}
+
+.night-mode .unit strong{color:#e0eaf5}
+
+.night-mode .history{
+    border-left-color:#5795ce;
+}
+
+.night-mode .history small{color:#9aaabd}
+
+.night-mode .note-form{
+    border-top-color:#354657;
+}
+
+.night-mode .note-card{
+    background:#172330;
+    border-color:#354657;
+    border-left-color:#5795ce;
+}
+
+.night-mode .note-meta strong{color:#b8d9f7}
+.night-mode .note-meta small{color:#9aaabd}
+
+.night-mode .error{
+    background:#492727;
+    color:#ffb2b2;
+}
+
+.night-mode .success{
+    background:#183c30;
+    color:#8ee0ad;
+}
+
+.night-mode button:not(#themeButton){
+    background:#245b8d;
+    color:white;
+}
+
+.night-mode button:not(#themeButton):hover{
+    background:#3275ad;
+}
+
+.night-mode button.danger{
+    background:#9e302a;
+}
+
+.night-mode button.danger:hover{
+    background:#bd4038;
+}
+
+.night-mode button:disabled{opacity:.5}
+
+@media(max-width:600px){
+    header,nav{padding:16px}
+    header h1{font-size:17px}
+    header p{font-size:12px}
+    main{padding:0 10px}
+    .panel{padding:15px}
+    .unit{align-items:flex-start}
+    .note-meta{display:block}
+    .note-meta small{display:block;margin-top:5px}
+    #themeButton{padding:8px;font-size:12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>
+<h1>LANCASTER COUNTY WEBCAD</h1>
+<p>Countywide Dispatch System — Incident Management</p>
+</div>
+
+<button id="themeButton" type="button">🌙 Night Mode</button>
+</header>
+
+<nav>
+<a href="/dashboard.html">Dashboard</a> &nbsp; | &nbsp;
+<a href="/incidents.html">Back to Incidents</a> &nbsp; | &nbsp;
+<a href="/units.html">Unit Status</a>
+</nav>
+
+<main>
+<div id="message" class="message"></div>
+
+<section class="panel">
+<h2>Incident Information</h2>
+<div class="grid" id="incidentInfo">
+<div class="muted">Loading incident...</div>
+</div>
+</section>
+
+<section class="panel" id="detailsEditPanel" style="display:none">
+<h2>Edit Call Nature & Priority</h2>
+<p class="muted">Changes are recorded in the incident activity history.</p>
+
+<div class="edit-grid">
+<div class="edit-field">
+<label for="natureSearch">Search Call Nature</label>
+<input id="natureSearch" type="text" placeholder="Search call natures...">
+</div>
+
+<div class="edit-field">
+<label for="priorityEdit">Incident Priority</label>
+<select id="priorityEdit">
+<option value="P-1">P-1 — Highest</option>
+<option value="P-2">P-2</option>
+<option value="P-3">P-3</option>
+<option value="P-4">P-4</option>
+<option value="P-9">P-9 — Lowest</option>
+</select>
+</div>
+</div>
+
+<div class="edit-field">
+<label for="natureEdit">Select Call Nature</label>
+<select id="natureEdit" size="6" style="width:100%">
+<option value="">Loading call natures...</option>
+</select>
+</div>
+
+<p style="margin-top:16px">
+<button id="saveIncidentDetails">Save Incident Changes</button>
+</p>
+</section>
+
+<section class="panel" id="statusPanel" style="display:none">
+<h2>Update Incident Status</h2>
+<select id="statusSelect">
+<option value="Pending">Pending</option>
+<option value="Working">Working</option>
+<option value="On Scene">On Scene</option>
+<option value="Transporting">Transporting</option>
+<option value="Closed">Closed</option>
+</select>
+<button id="saveStatus">Save Status Update</button>
+<p class="muted">Status changes are saved to the incident record and activity history.</p>
+</section>
+
+<section class="panel">
+<h2>Incident Location</h2>
+<div class="grid" id="locationInfo"></div>
+</section>
+
+<section class="panel">
+<h2>Caller Information</h2>
+<div class="grid" id="callerInfo"></div>
+</section>
+
+<section class="panel">
+<h2>Initial Incident Information</h2>
+<div id="initialInfo" class="muted">Loading...</div>
+</section>
+
+<section class="panel">
+<h2>Caller / Dispatch Notes</h2>
+<p class="muted">Ongoing information received by dispatch after the initial incident entry.</p>
+
+<div id="notes">
+<p class="muted">Loading dispatch notes...</p>
+</div>
+
+<div id="addNotePanel" class="note-form" style="display:none">
+<label for="noteInput">New Dispatch Note</label>
+<textarea id="noteInput" rows="4" maxlength="2000"
+placeholder="Enter additional caller information or dispatch updates..."></textarea>
+<button id="saveNote">Add Note</button>
+<p class="muted">Each note is saved separately with the dispatcher name and timestamp. Maximum 2,000 characters.</p>
+</div>
+
+<p id="notesPermissionMessage" class="muted" style="display:none">
+You have permission to view dispatch notes but cannot add new notes.
+</p>
+</section>
+
+<section class="panel">
+<h2>Currently Assigned Units</h2>
+<div id="assignedUnits">Loading assigned units...</div>
+</section>
+
+<section class="panel" id="assignPanel" style="display:none">
+<h2>Assign Unit</h2>
+<p class="muted">Select an available agency unit to assign to this incident.</p>
+<select id="unitSelect">
+<option value="">Loading units...</option>
+</select>
+<button id="assignButton">Assign Unit</button>
+</section>
+
+<section class="panel">
+<h2>Incident History</h2>
+<div id="history">Loading incident history...</div>
+</section>
+</main>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const incidentId = params.get("id");
+
+let incidentData = null;
+let unitData = [];
+let canAssign = false;
+let canEditDetails = false;
+let canAddNotes = false;
+let availableNatures = [];
+
+const $ = id => document.getElementById(id);
+
+/* THEME */
+
+function applyTheme(){
+    const isNight = document.documentElement.classList.contains("night-mode");
+
+    $("themeButton").textContent =
+        isNight ? "☀️ Day Mode" : "🌙 Night Mode";
+}
+
+$("themeButton").addEventListener("click", () => {
+    const isNight = document.documentElement.classList.toggle("night-mode");
+
+    try {
+        localStorage.setItem("webcad-theme", isNight ? "night" : "day");
+    } catch(error){}
+
+    applyTheme();
+});
+
+applyTheme();
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[char]);
+}
+
+function showMessage(message, type="success") {
+    const box = $("message");
+    box.className = "message " + (type === "error" ? "error" : "success");
+    box.textContent = message;
+    box.style.display = "block";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function field(label, value) {
+    return `<div class="field"><label>${escapeHtml(label)}</label><div>${escapeHtml(value || "Not provided")}</div></div>`;
+}
+
+async function api(url, options={}) {
+    const response = await fetch(url, {
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json",...(options.headers || {})},
+        ...options
+    });
+
+    let data = {};
+    try { data = await response.json(); } catch {}
+
+    if (!response.ok) {
+        throw new Error(data.error || data.message || `Request failed (${response.status})`);
+    }
+
+    return data;
+}
+
+function getIncidentType() {
+    const text = String(incidentData?.details || "");
+    const match = text.match(/Incident Type:\s*([^\r\n]+)/i);
+
+    if (match) {
+        return match[1].trim().toUpperCase().replace(/_/g," ");
+    }
+
+    return "";
+}
+
+function getNaturesForType(setup) {
+    const type = getIncidentType();
+    const natures = setup.natures || {};
+
+    if (type === "LAW ENFORCEMENT" || type === "POLICE") {
+        return natures["LAW ENFORCEMENT"] || natures.POLICE || [];
+    }
+
+    if (type === "FIRE") {
+        return natures.FIRE || [];
+    }
+
+    if (type === "EMS") {
+        return natures.EMS || [];
+    }
+
+    if (type === "FIRE / EMS" || type === "FIRE/EMS" || type === "RESCUE") {
+        return [...new Set([...(natures.FIRE || []), ...(natures.EMS || [])])].sort();
+    }
+
+    return [];
+}
+
+async function loadNatureOptions() {
+    const setup = await api("/api/incident-setup");
+    availableNatures = getNaturesForType(setup);
+
+    const currentNature = incidentData.nature || "";
+
+    if (currentNature && !availableNatures.includes(currentNature)) {
+        availableNatures.unshift(currentNature);
+    }
+
+    renderNatureOptions(currentNature);
+    $("priorityEdit").value = incidentData.priority || "P-3";
+}
+
+function renderNatureOptions(selectedValue="") {
+    const search = $("natureSearch").value.trim().toLowerCase();
+
+    const filtered = availableNatures.filter(nature =>
+        nature.toLowerCase().includes(search)
+    );
+
+    $("natureEdit").innerHTML = filtered.length
+        ? filtered.map(nature =>
+            `<option value="${escapeHtml(nature)}" ${nature === selectedValue ? "selected" : ""}>${escapeHtml(nature)}</option>`
+          ).join("")
+        : '<option value="">No matching call natures</option>';
+
+    if (!filtered.includes(selectedValue) && filtered.length) {
+        $("natureEdit").value = filtered[0];
+    }
+}
+
+// LOAD INCIDENT
+
+async function loadIncident() {
+    if (!incidentId) {
+        showMessage("No incident ID was provided in the page URL.","error");
+        return;
+    }
+
+    try {
+        const data = await api(`/api/incidents/${encodeURIComponent(incidentId)}`);
+        incidentData = data.incident;
+
+        const permissions = data.permissions || {};
+        canAssign = permissions.canAssignUnits === true;
+        canEditDetails = permissions.canEditDetails === true;
+        canAddNotes = permissions.canAddNotes === true || canEditDetails;
+
+        $("incidentInfo").innerHTML =
+            field("Incident Number", incidentData.incident_number) +
+            field("Nature", incidentData.nature) +
+            field("Priority", incidentData.priority) +
+            `<div class="field"><label>Status</label><div><span class="status">${escapeHtml(incidentData.status)}</span></div></div>` +
+            field("Date Received", incidentData.created_at ? new Date(incidentData.created_at).toLocaleString() : "") +
+            field("Last Updated", incidentData.updated_at ? new Date(incidentData.updated_at).toLocaleString() : "");
+
+        $("locationInfo").innerHTML =
+            field("Location", incidentData.location) +
+            field("Cross Street", incidentData.cross_street);
+
+        $("callerInfo").innerHTML =
+            field("Caller Name", incidentData.caller_name) +
+            field("Callback Number", incidentData.caller_phone);
+
+        $("initialInfo").textContent = incidentData.details || "No additional information.";
+
+        if (canEditDetails) {
+            $("detailsEditPanel").style.display = "block";
+            try {
+                await loadNatureOptions();
+            } catch (error) {
+                $("natureEdit").innerHTML = '<option value="">Unable to load call natures</option>';
+                showMessage("Could not load call natures: " + error.message,"error");
+            }
+        }
+
+        if (permissions.canUpdateStatus) {
+            $("statusPanel").style.display = "block";
+            $("statusSelect").value = incidentData.status;
+        }
+
+        if (canAddNotes) {
+            $("addNotePanel").style.display = "block";
+        } else {
+            $("notesPermissionMessage").style.display = "block";
+        }
+
+        renderNotes(data.notes || []);
+
+        if (canAssign) {
+            $("assignPanel").style.display = "block";
+            await loadUnits();
+        }
+
+        renderUnits(data.units || []);
+        renderHistory(data.history || []);
+
+    } catch (error) {
+        showMessage(error.message,"error");
+        $("incidentInfo").textContent = "Unable to load incident.";
+    }
+}
+
+// RENDER DISPATCH NOTES
+
+function renderNotes(items) {
+    const container = $("notes");
+
+    if (!items.length) {
+        container.innerHTML = '<p class="muted">No additional caller or dispatch notes have been entered.</p>';
+        return;
+    }
+
+    container.innerHTML = items.map(item => `
+        <div class="note-card">
+            <div class="note-meta">
+                <strong>${escapeHtml(item.user_name || "Former User")}</strong>
+                <small>${item.created_at ? new Date(item.created_at).toLocaleString() : ""}</small>
+            </div>
+            <div class="note-text">${escapeHtml(item.note)}</div>
+        </div>
+    `).join("");
+}
+
+// SAVE A NEW DISPATCH NOTE
+
+async function addNote() {
+    const note = $("noteInput").value.trim();
+
+    if (!note) {
+        showMessage("Enter a dispatch note before saving.","error");
+        return;
+    }
+
+    if (note.length > 2000) {
+        showMessage("Dispatch notes cannot exceed 2,000 characters.","error");
+        return;
+    }
+
+    const button = $("saveNote");
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+        await api(`/api/incidents/${encodeURIComponent(incidentId)}/notes`, {
+            method:"POST",
+            body:JSON.stringify({note})
+        });
+
+        $("noteInput").value = "";
+        showMessage("Dispatch note added successfully.");
+
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Add Note";
+    }
+}
+
+// RENDER ASSIGNED UNITS
+
+function renderUnits(units) {
+    const container = $("assignedUnits");
+
+    if (!units.length) {
+        container.innerHTML = '<p class="muted">No units assigned.</p>';
+        return;
+    }
+
+    container.innerHTML = units.map(unit => `
+        <div class="unit">
+            <div>
+                <strong>${escapeHtml(unit.agency_name)} — ${escapeHtml(unit.unit_number)}</strong>
+                <span class="muted">${escapeHtml(unit.unit_type)} | ${escapeHtml(unit.status)}${unit.destination ? " | " + escapeHtml(unit.destination) : ""}</span>
+            </div>
+            ${canAssign ? `<button class="danger" onclick="clearUnit(${Number(unit.id)})">Clear Unit</button>` : ""}
+        </div>
+    `).join("");
+}
+
+// RENDER INCIDENT HISTORY
+
+function renderHistory(items) {
+    const container = $("history");
+
+    if (!items.length) {
+        container.innerHTML = '<p class="muted">No activity recorded.</p>';
+        return;
+    }
+
+    container.innerHTML = items.map(item => `
+        <div class="history">
+            <strong>${escapeHtml(item.action)}</strong>
+            <div>${escapeHtml(item.details)}</div>
+            <small>${item.created_at ? new Date(item.created_at).toLocaleString() : ""} | ${escapeHtml(item.user_name || "System")}</small>
+        </div>
+    `).join("");
+}
+
+// LOAD AVAILABLE UNITS
+
+async function loadUnits() {
+    try {
+        const data = await api("/api/units");
+        unitData = data.units || [];
+
+        const select = $("unitSelect");
+        const assignedData = await api(`/api/incidents/${encodeURIComponent(incidentId)}`);
+
+        const assignedIds = new Set(
+            (assignedData.units || []).map(unit => Number(unit.id))
+        );
+
+        const available = unitData.filter(unit =>
+            !assignedIds.has(Number(unit.id)) &&
+            unit.status !== "Out of Service" &&
+            unit.status !== "No Response"
+        );
+
+        select.innerHTML = '<option value="">Select a unit...</option>' +
+            available.map(unit => `
+                <option value="${Number(unit.id)}">
+                    ${escapeHtml(unit.agency_name)} — ${escapeHtml(unit.unit_number)} (${escapeHtml(unit.unit_type)}) — ${escapeHtml(unit.status)}
+                </option>
+            `).join("");
+
+        if (!available.length) {
+            select.innerHTML = '<option value="">No available units found</option>';
+        }
+
+    } catch (error) {
+        $("unitSelect").innerHTML = '<option value="">Unable to load units</option>';
+        showMessage("Could not load units: " + error.message,"error");
+    }
+}
+
+// ASSIGN UNIT
+
+async function assignUnit() {
+    const unitId = $("unitSelect").value;
+
+    if (!unitId) {
+        showMessage("Please select a unit first.","error");
+        return;
+    }
+
+    $("assignButton").disabled = true;
+
+    try {
+        await api(`/api/incidents/${encodeURIComponent(incidentId)}/units`, {
+            method:"POST",
+            body:JSON.stringify({unitId:Number(unitId)})
+        });
+
+        showMessage("Unit assigned successfully.");
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+    } finally {
+        $("assignButton").disabled = false;
+    }
+}
+
+// CLEAR UNIT
+
+async function clearUnit(unitId) {
+    if (!confirm("Clear this unit from the incident?")) return;
+
+    try {
+        await api(`/api/incidents/${encodeURIComponent(incidentId)}/units/${unitId}`, {
+            method:"DELETE"
+        });
+
+        showMessage("Unit cleared successfully.");
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+    }
+}
+
+// UPDATE INCIDENT STATUS
+
+async function updateStatus() {
+    const status = $("statusSelect").value;
+    $("saveStatus").disabled = true;
+
+    try {
+        await api(`/api/incidents/${encodeURIComponent(incidentId)}/status`, {
+            method:"PATCH",
+            body:JSON.stringify({status})
+        });
+
+        showMessage("Incident status updated.");
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+    } finally {
+        $("saveStatus").disabled = false;
+    }
+}
+
+// UPDATE INCIDENT NATURE AND PRIORITY
+
+async function updateIncidentDetails() {
+    const nature = $("natureEdit").value;
+    const priority = $("priorityEdit").value;
+
+    if (!nature) {
+        showMessage("Please select a call nature.","error");
+        return;
+    }
+
+    const button = $("saveIncidentDetails");
+    button.disabled = true;
+
+    try {
+        await api(`/api/incidents/${encodeURIComponent(incidentId)}/details`, {
+            method:"PATCH",
+            body:JSON.stringify({nature,priority})
+        });
+
+        showMessage("Call nature and priority updated. Changes were added to Incident History.");
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+    } finally {
+        button.disabled = false;
+    }
+}
+
+// EVENT LISTENERS
+
+$("assignButton").addEventListener("click",assignUnit);
+$("saveStatus").addEventListener("click",updateStatus);
+$("saveIncidentDetails").addEventListener("click",updateIncidentDetails);
+$("saveNote").addEventListener("click",addNote);
+
+$("natureSearch").addEventListener("input",() => {
+    renderNatureOptions($("natureEdit").value);
+});
+
+loadIncident();
+</script>
+</body>
+</html>

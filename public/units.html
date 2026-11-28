@@ -1,0 +1,567 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit Status | Lancaster County WebCAD</title>
+
+<script>
+(function(){
+  if(localStorage.getItem("webcad-theme")==="night"){
+    document.documentElement.classList.add("night-mode");
+  }
+})();
+</script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#eef2f7;color:#1e293b}
+header{background:#123b66;color:white;padding:18px 25px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0}
+header small{display:block;margin-top:5px;color:#cbdced}
+nav{background:#fff;padding:12px 24px;border-bottom:1px solid #d8e0e9;display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:#24527d;text-decoration:none;font-weight:bold;font-size:14px}
+nav a:hover{text-decoration:underline}
+button,select,input{font:inherit}
+button{border:0;border-radius:5px;padding:10px 14px;background:#1d5d91;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#17466e}
+button.secondary{background:#64748b}
+button.danger{background:#b42318}
+button:disabled{opacity:.55;cursor:not-allowed}
+main{max-width:1400px;margin:25px auto;padding:0 20px}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.page-heading h2{margin:0 0 5px;font-size:25px}
+.muted{color:#64748b;font-size:13px}
+.toolbar,.panel{background:white;border:1px solid #dce3eb;border-radius:8px;padding:17px;margin-top:18px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap}
+.toolbar input,.toolbar select,.panel input,.panel select{padding:10px;border:1px solid #cbd5e1;border-radius:5px;background:white;min-width:160px}
+.toolbar input{flex:1;min-width:220px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.stat{background:white;border:1px solid #dce3eb;border-radius:8px;padding:15px}
+.stat strong{font-size:25px;display:block;color:#17466e}
+.stat span{font-size:12px;color:#64748b}
+.unit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:15px;margin-top:18px}
+.unit-card{background:white;border:1px solid #dce3eb;border-radius:8px;padding:17px;box-shadow:0 2px 5px #0f172a0a}
+.unit-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.unit-name{font-size:20px;font-weight:bold;color:#173f67}
+.unit-agency{font-size:12px;color:#64748b;margin-top:4px}
+.pill{display:inline-block;border-radius:20px;padding:5px 9px;font-size:11px;font-weight:bold;background:#e2e8f0;color:#334155}
+.pill.available{background:#dcfce7;color:#166534}
+.pill.busy{background:#fef3c7;color:#92400e}
+.pill.unavailable{background:#fee2e2;color:#991b1b}
+.unit-details{font-size:13px;line-height:1.8;margin:14px 0;color:#475569}
+.unit-actions{border-top:1px solid #e2e8f0;padding-top:13px;margin-top:12px}
+.unit-actions label,.panel label{font-size:12px;font-weight:bold;display:block;margin:8px 0 5px;color:#475569}
+.unit-actions select{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:5px;background:white}
+.action-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.action-row button{flex:1}
+.panel h3{margin:0 0 12px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.form-grid input,.form-grid select{width:100%}
+.message{padding:11px;border-radius:5px;margin-top:12px;font-size:13px;display:none}
+.message.error{display:block;background:#fee2e2;color:#991b1b}
+.message.success{display:block;background:#dcfce7;color:#166534}
+.empty{background:white;border:1px dashed #cbd5e1;padding:35px;text-align:center;border-radius:8px;color:#64748b;margin-top:18px}
+.hidden{display:none!important}
+footer{text-align:center;color:#64748b;font-size:12px;padding:30px}
+
+/* NIGHT MODE */
+html.night-mode body{background:#111827;color:#e5e7eb}
+html.night-mode nav{background:#1f2937;border-color:#374151}
+html.night-mode nav a{color:#93c5fd}
+html.night-mode .toolbar,
+html.night-mode .panel,
+html.night-mode .stat,
+html.night-mode .unit-card,
+html.night-mode .empty{background:#1f2937;border-color:#374151;color:#e5e7eb}
+html.night-mode .stat strong,
+html.night-mode .unit-name{color:#93c5fd}
+html.night-mode .stat span,
+html.night-mode .muted,
+html.night-mode .unit-agency,
+html.night-mode .unit-details,
+html.night-mode .unit-actions label,
+html.night-mode .panel label,
+html.night-mode footer{color:#9ca3af}
+html.night-mode .unit-actions{border-color:#374151}
+html.night-mode input,
+html.night-mode select{background:#111827!important;color:#e5e7eb!important;border-color:#4b5563!important}
+html.night-mode input::placeholder{color:#9ca3af}
+html.night-mode .pill{background:#374151;color:#e5e7eb}
+html.night-mode .pill.available{background:#14532d;color:#bbf7d0}
+html.night-mode .pill.busy{background:#78350f;color:#fde68a}
+html.night-mode .pill.unavailable{background:#7f1d1d;color:#fecaca}
+html.night-mode .message.error{background:#7f1d1d;color:#fecaca}
+html.night-mode .message.success{background:#14532d;color:#bbf7d0}
+
+@media(max-width:600px){
+  header{padding:15px}
+  main{padding:0 12px}
+  .toolbar>*{width:100%}
+  .unit-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>LANCASTER COUNTY WEBCAD</h1>
+    <small>Countywide Unit Status Board</small>
+  </div>
+  <div>
+    <span id="userLabel">Loading account...</span>
+    <button class="secondary" id="themeToggle" type="button">Night Mode</button>
+    <button class="secondary" onclick="logout()">Sign Out</button>
+  </div>
+</header>
+
+<nav>
+  <a href="/dashboard.html">Dashboard</a>
+  <a href="/incidents.html">Incidents</a>
+  <a href="/units.html">Unit Status</a>
+  <a href="/agencies.html">Agency Directory</a>
+  <a href="/personnel.html">Personnel</a>
+</nav>
+
+<main>
+  <div class="page-heading">
+    <div>
+      <h2>Unit Status</h2>
+      <div class="muted">View agency apparatus and manage unit availability.</div>
+    </div>
+    <button onclick="loadUnits()">Refresh Units</button>
+  </div>
+
+  <section class="stats">
+    <div class="stat"><strong id="totalCount">0</strong><span>TOTAL UNITS</span></div>
+    <div class="stat"><strong id="availableCount">0</strong><span>AVAILABLE</span></div>
+    <div class="stat"><strong id="assignedCount">0</strong><span>ASSIGNED / ACTIVE</span></div>
+    <div class="stat"><strong id="outCount">0</strong><span>OUT OF SERVICE</span></div>
+  </section>
+
+  <section class="toolbar">
+    <input id="searchBox" placeholder="Search unit, agency, or destination..." oninput="renderUnits()">
+    <select id="agencyFilter" onchange="renderUnits()">
+      <option value="">All Agencies</option>
+    </select>
+    <select id="typeFilter" onchange="renderUnits()">
+      <option value="">All Unit Types</option>
+    </select>
+    <select id="statusFilter" onchange="renderUnits()">
+      <option value="">All Statuses</option>
+    </select>
+  </section>
+
+  <section id="addUnitPanel" class="panel hidden">
+    <h3>Add Agency Unit</h3>
+    <div class="form-grid">
+      <div>
+        <label for="newAgency">Agency</label>
+        <select id="newAgency"></select>
+      </div>
+      <div>
+        <label for="newUnitNumber">Unit Number</label>
+        <input id="newUnitNumber" maxlength="30" placeholder="Example: Engine 1">
+      </div>
+      <div>
+        <label for="newUnitType">Unit Type</label>
+        <select id="newUnitType"></select>
+      </div>
+    </div>
+    <div class="action-row">
+      <button onclick="createUnit()">Add Unit</button>
+      <button class="secondary" onclick="clearAddForm()">Clear</button>
+    </div>
+    <div id="addMessage" class="message"></div>
+  </section>
+
+  <div id="boardMessage" class="message"></div>
+  <section id="unitGrid" class="unit-grid"></section>
+  <section id="emptyMessage" class="empty hidden">No units match your search or filters.</section>
+</main>
+
+<footer>
+  Lancaster County WebCAD — Roleplay Simulation Environment
+</footer>
+
+<script>
+let currentUser = null;
+let units = [];
+let agencies = [];
+let unitTypes = [];
+let statuses = [];
+let destinations = [];
+
+const $ = id => document.getElementById(id);
+
+function applyTheme() {
+  const isNight = localStorage.getItem("webcad-theme") === "night";
+  document.documentElement.classList.toggle("night-mode", isNight);
+  $("themeToggle").textContent = isNight ? "Day Mode" : "Night Mode";
+}
+
+$("themeToggle").addEventListener("click", () => {
+  const isNight = document.documentElement.classList.toggle("night-mode");
+  localStorage.setItem("webcad-theme", isNight ? "night" : "day");
+  $("themeToggle").textContent = isNight ? "Day Mode" : "Night Mode";
+});
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    credentials:"same-origin",
+    ...options,
+    headers:{
+      "Content-Type":"application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    location.href = "/";
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || "The request could not be completed.");
+  }
+
+  return data;
+}
+
+function showMessage(id, message, type) {
+  const element = $(id);
+  element.textContent = message;
+  element.className = "message " + type;
+}
+
+function clearMessage(id) {
+  const element = $(id);
+  element.textContent = "";
+  element.className = "message";
+}
+
+function isCountyRole() {
+  return ["system_admin","supervisor","dispatcher"].includes(currentUser?.role);
+}
+
+function canAddUnits() {
+  return ["system_admin","supervisor","agency_admin"].includes(currentUser?.role);
+}
+
+async function initialize() {
+  applyTheme();
+
+  try {
+    const meData = await api("/api/me");
+    currentUser = meData.user || meData;
+
+    if (!currentUser || !currentUser.role) {
+      throw new Error("Unable to identify your account.");
+    }
+
+    $("userLabel").textContent =
+      (currentUser.displayName || currentUser.display_name || currentUser.username || "User") +
+      " — " + currentUser.role.replaceAll("_"," ").toUpperCase();
+
+    const [unitData, agencyData, setupData] = await Promise.all([
+      api("/api/units"),
+      api("/api/agencies"),
+      api("/api/unit-setup")
+    ]);
+
+    units = unitData.units || [];
+    agencies = agencyData.agencies || [];
+    unitTypes = setupData.unitTypes || unitData.unitTypes || [];
+    statuses = setupData.statuses || unitData.statuses || [];
+    destinations = setupData.destinations || unitData.destinations || [];
+
+    populateFilters();
+    setupAddUnitForm();
+    renderUnits();
+
+    setInterval(loadUnits, 15000);
+  } catch (error) {
+    showMessage("boardMessage", error.message, "error");
+  }
+}
+
+function populateFilters() {
+  $("agencyFilter").innerHTML =
+    '<option value="">All Agencies</option>' +
+    agencies.map(a =>
+      `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`
+    ).join("");
+
+  $("typeFilter").innerHTML =
+    '<option value="">All Unit Types</option>' +
+    unitTypes.map(t =>
+      `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`
+    ).join("");
+
+  $("statusFilter").innerHTML =
+    '<option value="">All Statuses</option>' +
+    statuses.map(s =>
+      `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`
+    ).join("");
+}
+
+function setupAddUnitForm() {
+  if (!canAddUnits()) return;
+
+  $("addUnitPanel").classList.remove("hidden");
+
+  $("newAgency").innerHTML = agencies.map(a =>
+    `<option value="${escapeHTML(a.id)}">${escapeHTML(a.name)}</option>`
+  ).join("");
+
+  $("newUnitType").innerHTML = unitTypes.map(t =>
+    `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`
+  ).join("");
+}
+
+function statusClass(status) {
+  if (status === "Available" || status === "Available on Incident") {
+    return "available";
+  }
+
+  if (["Out of Service","No Response"].includes(status)) {
+    return "unavailable";
+  }
+
+  return "busy";
+}
+
+function canUpdateUnit(unit) {
+  if (isCountyRole()) return true;
+  if (currentUser?.role === "agency_admin") return true;
+  if (currentUser?.role === "member") return unit.assigned_to_me === true;
+  return false;
+}
+
+function renderUnits() {
+  const search = $("searchBox").value.trim().toLowerCase();
+  const agency = $("agencyFilter").value;
+  const type = $("typeFilter").value;
+  const status = $("statusFilter").value;
+
+  const filtered = units.filter(unit => {
+    const text = [
+      unit.unit_number, unit.unit_type, unit.agency_name, unit.status,
+      unit.destination
+    ].join(" ").toLowerCase();
+
+    return (!search || text.includes(search)) &&
+      (!agency || String(unit.agency_id) === agency) &&
+      (!type || unit.unit_type === type) &&
+      (!status || unit.status === status);
+  });
+
+  $("totalCount").textContent = units.length;
+  $("availableCount").textContent =
+    units.filter(u => ["Available","Available on Incident"].includes(u.status)).length;
+  $("assignedCount").textContent =
+    units.filter(u => ["En-Route","On Scene","Transporting","Arrived at Phone","Arrived at Location"].includes(u.status)).length;
+  $("outCount").textContent =
+    units.filter(u => ["Out of Service","No Response"].includes(u.status)).length;
+
+  $("emptyMessage").classList.toggle("hidden", filtered.length !== 0);
+
+  $("unitGrid").innerHTML = filtered.map(unit => {
+    const assignedToMe = unit.assigned_to_me === true;
+    const canUpdate = canUpdateUnit(unit);
+    const isMember = currentUser?.role === "member";
+    const needsDestination = ["Transporting","Arrived at Location"].includes(unit.status);
+
+    const statusOptions = statuses.map(s =>
+      `<option value="${escapeHTML(s)}" ${unit.status === s ? "selected" : ""}>${escapeHTML(s)}</option>`
+    ).join("");
+
+    const destinationOptions =
+      '<option value="">Select destination</option>' +
+      destinations.map(d =>
+        `<option value="${escapeHTML(d)}" ${unit.destination === d ? "selected" : ""}>${escapeHTML(d)}</option>`
+      ).join("");
+
+    let controls = "";
+
+    if (canUpdate) {
+      controls = `
+        <div class="unit-actions">
+          <label>Status</label>
+          <select id="status-${unit.id}" onchange="toggleDestination(${unit.id})">
+            ${statusOptions}
+          </select>
+          <div id="destination-wrap-${unit.id}" class="${needsDestination ? "" : "hidden"}">
+            <label>Destination</label>
+            <select id="destination-${unit.id}">
+              ${destinationOptions}
+            </select>
+          </div>
+          <div class="action-row">
+            <button onclick="updateStatus(${unit.id})">Save Status</button>
+          </div>
+        </div>`;
+    } else if (isMember && assignedToMe) {
+      controls = `
+        <div class="unit-actions">
+          <div class="muted">You are assigned to this unit. You can update its status.</div>
+          <label>Status</label>
+          <select id="status-${unit.id}" onchange="toggleDestination(${unit.id})">
+            ${statusOptions}
+          </select>
+          <div id="destination-wrap-${unit.id}" class="${needsDestination ? "" : "hidden"}">
+            <label>Destination</label>
+            <select id="destination-${unit.id}">${destinationOptions}</select>
+          </div>
+          <div class="action-row">
+            <button onclick="updateStatus(${unit.id})">Save Status</button>
+            <button class="secondary" onclick="removeAssignment(${unit.id})">Remove Me</button>
+          </div>
+        </div>`;
+    } else if (isMember) {
+      const unavailable = ["Out of Service","No Response"].includes(unit.status);
+      controls = `
+        <div class="unit-actions">
+          <div class="muted">${unavailable ? "This unit is not accepting member assignments." : "You are not assigned to this unit."}</div>
+          <div class="action-row">
+            <button ${unavailable ? "disabled" : ""} onclick="assignSelf(${unit.id})">Assign Me to Unit</button>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <article class="unit-card">
+        <div class="unit-top">
+          <div>
+            <div class="unit-name">${escapeHTML(unit.unit_number)}</div>
+            <div class="unit-agency">${escapeHTML(unit.agency_name)}</div>
+          </div>
+          <span class="pill ${statusClass(unit.status)}">${escapeHTML(unit.status)}</span>
+        </div>
+        <div class="unit-details">
+          <strong>Type:</strong> ${escapeHTML(unit.unit_type)}<br>
+          <strong>Destination:</strong> ${escapeHTML(unit.destination || "—")}<br>
+          <strong>Assigned Members:</strong> ${Number(unit.member_count || 0)}<br>
+          ${assignedToMe ? '<strong>You are assigned to this unit</strong><br>' : ""}
+        </div>
+        ${controls}
+      </article>`;
+  }).join("");
+}
+
+function toggleDestination(id) {
+  const status = $("status-" + id).value;
+  const required = ["Transporting","Arrived at Location"].includes(status);
+  $("destination-wrap-" + id).classList.toggle("hidden", !required);
+}
+
+async function loadUnits() {
+  try {
+    const data = await api("/api/units");
+    units = data.units || units;
+    renderUnits();
+    clearMessage("boardMessage");
+  } catch (error) {
+    showMessage("boardMessage", error.message, "error");
+  }
+}
+
+async function assignSelf(id) {
+  try {
+    await api(`/api/units/${id}/assign-self`, {method:"POST",body:"{}"});
+    await loadUnits();
+  } catch (error) {
+    showMessage("boardMessage", error.message, "error");
+  }
+}
+
+async function removeAssignment(id) {
+  if (!confirm("Remove yourself from this unit?")) return;
+
+  try {
+    await api(`/api/units/${id}/assign-self`, {method:"DELETE"});
+    await loadUnits();
+  } catch (error) {
+    showMessage("boardMessage", error.message, "error");
+  }
+}
+
+async function updateStatus(id) {
+  const status = $("status-" + id).value;
+  const destination = $("destination-" + id)?.value || "";
+
+  if (["Transporting","Arrived at Location"].includes(status) && !destination) {
+    showMessage("boardMessage", "Select a destination before saving this status.", "error");
+    return;
+  }
+
+  try {
+    await api(`/api/units/${id}/status`, {
+      method:"PATCH",
+      body:JSON.stringify({status,destination})
+    });
+
+    showMessage("boardMessage", "Unit status successfully updated.", "success");
+    await loadUnits();
+  } catch (error) {
+    showMessage("boardMessage", error.message, "error");
+  }
+}
+
+async function createUnit() {
+  clearMessage("addMessage");
+
+  const agencyId = $("newAgency").value;
+  const unitNumber = $("newUnitNumber").value.trim();
+  const unitType = $("newUnitType").value;
+
+  if (!agencyId || !unitNumber || !unitType) {
+    showMessage("addMessage", "Enter a unit number and select an agency and unit type.", "error");
+    return;
+  }
+
+  try {
+    await api("/api/units", {
+      method:"POST",
+      body:JSON.stringify({agencyId,unitNumber,unitType})
+    });
+
+    showMessage("addMessage", "Unit successfully added.", "success");
+    $("newUnitNumber").value = "";
+    await loadUnits();
+  } catch (error) {
+    showMessage("addMessage", error.message, "error");
+  }
+}
+
+function clearAddForm() {
+  $("newUnitNumber").value = "";
+  clearMessage("addMessage");
+}
+
+async function logout() {
+  try {
+    await api("/logout", {method:"POST"});
+  } finally {
+    location.href = "/";
+  }
+}
+
+initialize();
+</script>
+</body>
+</html>

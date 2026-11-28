@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Incident | Lancaster County WebCAD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef2f6;color:#243247}
+header{background:#17365d;color:white;padding:18px 28px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:20px;margin:0}
+header span{font-size:12px;color:#d5e3f4}
+nav{background:#fff;padding:13px 28px;border-bottom:1px solid #d7dee8}
+nav a{color:#24568b;text-decoration:none;margin-right:22px;font-size:13px;font-weight:bold}
+main{max-width:1100px;margin:28px auto;padding:0 18px}
+.heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+h2{margin:0;font-size:23px}
+.panel{background:white;border:1px solid #d9e0e9;border-radius:6px;margin-bottom:18px;overflow:hidden}
+.panel-title{background:#f6f8fb;border-bottom:1px solid #d9e0e9;padding:13px 18px;font-weight:bold;color:#294d75}
+.panel-body{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+label{font-size:12px;font-weight:bold;color:#43536a}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd4df;border-radius:4px;font:14px Arial;background:#fff}
+textarea{min-height:85px;resize:vertical}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin:20px 0}
+button{padding:11px 19px;border:0;border-radius:4px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.primary{background:#1764a5;color:white}
+.secondary{background:#e5eaf0;color:#34465c}
+#message{padding:12px;border-radius:4px;display:none;margin-bottom:15px;font-size:13px}
+.notice{font-size:12px;color:#64748b;margin-top:18px;text-align:center}
+.helper{font-size:11px;color:#64748b}
+@media(max-width:650px){.panel-body{grid-template-columns:1fr}.field.full{grid-column:auto}.heading{align-items:flex-start;gap:10px;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>LANCASTER COUNTY WEBCAD</h1>
+    <span>COUNTYWIDE INCIDENT MANAGEMENT</span>
+  </div>
+  <span id="userName">Loading account...</span>
+</header>
+<nav>
+  <a href="/dashboard.html">Dashboard</a>
+  <a href="/incidents.html">Incidents</a>
+  <a href="/new-incident.html">New Incident</a>
+</nav>
+
+<main>
+  <div class="heading">
+    <h2>Create New Incident</h2>
+    <span style="font-size:12px;color:#64748b">INCIDENT ENTRY</span>
+  </div>
+
+  <div id="message"></div>
+
+  <form id="incidentForm">
+    <section class="panel">
+      <div class="panel-title">Incident Information</div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="type">INCIDENT TYPE *</label>
+          <select id="type" required>
+            <option value="">Select incident type</option>
+            <option value="EMS">EMS</option>
+            <option value="FIRE">FIRE</option>
+            <option value="LAW ENFORCEMENT">LAW ENFORCEMENT</option>
+            <option value="RESCUE">RESCUE</option>
+            <option value="FIRE / EMS">FIRE / EMS</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="priority">PRIORITY *</label>
+          <select id="priority" required>
+            <option value="">Select priority</option>
+            <option value="P-1">P-1 - Highest</option>
+            <option value="P-2">P-2</option>
+            <option value="P-3">P-3</option>
+            <option value="P-4">P-4</option>
+            <option value="P-9">P-9 - Lowest</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label for="natureSearch">SEARCH CALL NATURE *</label>
+          <input id="natureSearch" type="search" placeholder="Type to search call natures..." autocomplete="off">
+          <select id="nature" required size="6" aria-label="Available call natures">
+            <option value="">Select an incident type first</option>
+          </select>
+          <span class="helper" id="natureHelp">Select an incident type to load its call natures.</span>
+        </div>
+
+        <div class="field full">
+          <label for="agency">PRIMARY AGENCY</label>
+          <input id="agency" placeholder="Enter primary agency">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Incident Location</div>
+      <div class="panel-body">
+        <div class="field full">
+          <label for="location">STREET ADDRESS / LOCATION *</label>
+          <input id="location" required placeholder="Street address or location">
+        </div>
+        <div class="field">
+          <label for="municipality">MUNICIPALITY</label>
+          <input id="municipality" placeholder="Municipality">
+        </div>
+        <div class="field">
+          <label for="crossStreet">CROSS STREET / AREA</label>
+          <input id="crossStreet" placeholder="Cross street or nearby landmark">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Caller Information</div>
+      <div class="panel-body">
+        <div class="field">
+          <label for="caller">CALLER NAME</label>
+          <input id="caller" placeholder="Caller name">
+        </div>
+        <div class="field">
+          <label for="phone">CALLBACK NUMBER</label>
+          <input id="phone" type="tel" placeholder="Callback number">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">Incident Comments</div>
+      <div class="panel-body">
+        <div class="field full">
+          <label for="comments">INITIAL DISPATCH INFORMATION</label>
+          <textarea id="comments" placeholder="Enter incident notes and dispatch information"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="secondary" onclick="location.href='/incidents.html'">Cancel</button>
+      <button type="submit" class="primary" id="saveButton">CREATE INCIDENT</button>
+    </div>
+  </form>
+
+  <div class="notice">Simulation environment — not connected to public-safety networks.</div>
+</main>
+
+<script>
+let natureConfiguration = {};
+
+async function loadUser(){
+  try{
+    const response=await fetch('/api/me');
+    if(!response.ok){location.href='/';return}
+    const data=await response.json();
+    const user=data.user||data;
+    document.getElementById('userName').textContent=
+      user.displayName||user.display_name||user.username||'Logged In';
+  }catch(error){location.href='/'}
+}
+
+function showMessage(message,success=false){
+  const box=document.getElementById('message');
+  box.textContent=message;
+  box.style.display='block';
+  box.style.background=success?'#e6f4ea':'#fdeaea';
+  box.style.color=success?'#21643b':'#9b2525';
+}
+
+async function loadIncidentSetup(){
+  const response=await fetch('/api/incident-setup');
+  if(!response.ok)throw new Error('Unable to load incident configuration.');
+
+  const data=await response.json();
+  natureConfiguration=data.natures||{};
+
+  const prioritySelect=document.getElementById('priority');
+  prioritySelect.innerHTML='<option value="">Select priority</option>';
+
+  (data.priorities||[]).forEach(priority=>{
+    const option=document.createElement('option');
+    option.value=priority;
+    option.textContent=priority+(priority==='P-1'?' - Highest':priority==='P-9'?' - Lowest':'');
+    prioritySelect.appendChild(option);
+  });
+}
+
+function getNatureList(type){
+  const key=type.toUpperCase().trim();
+
+  if(key==='LAW ENFORCEMENT'||key==='POLICE')return natureConfiguration.LAW_ENFORCEMENT||natureConfiguration.POLICE||[];
+  if(key==='FIRE')return natureConfiguration.FIRE||[];
+  if(key==='EMS')return natureConfiguration.EMS||[];
+  if(key==='RESCUE')return [
+    ...(natureConfiguration.FIRE||[]),
+    ...(natureConfiguration.EMS||[])
+  ];
+  if(key==='FIRE / EMS')return [
+    ...(natureConfiguration.FIRE||[]),
+    ...(natureConfiguration.EMS||[])
+  ];
+  return [];
+}
+
+function updateNatureOptions(){
+  const type=document.getElementById('type').value;
+  const search=document.getElementById('natureSearch');
+  const select=document.getElementById('nature');
+  const help=document.getElementById('natureHelp');
+
+  const list=getNatureList(type);
+  const query=search.value.trim().toLowerCase();
+  const filtered=list.filter(nature=>nature.toLowerCase().includes(query));
+
+  select.innerHTML='';
+
+  const placeholder=document.createElement('option');
+  placeholder.value='';
+  placeholder.textContent=type?'Select a call nature':'Select an incident type first';
+  select.appendChild(placeholder);
+
+  filtered.forEach(nature=>{
+    const option=document.createElement('option');
+    option.value=nature;
+    option.textContent=nature;
+    select.appendChild(option);
+  });
+
+  help.textContent=type
+    ? filtered.length+' call nature(s) found. Select one from the list.'
+    : 'Select an incident type to load its call natures.';
+}
+
+document.getElementById('type').addEventListener('change',()=>{
+  document.getElementById('natureSearch').value='';
+  updateNatureOptions();
+});
+
+document.getElementById('natureSearch').addEventListener('input',updateNatureOptions);
+
+document.getElementById('incidentForm').addEventListener('submit',async function(event){
+  event.preventDefault();
+
+  const button=document.getElementById('saveButton');
+  button.disabled=true;
+  button.textContent='SAVING...';
+
+  const incident={
+    type:document.getElementById('type').value,
+    priority:document.getElementById('priority').value,
+    nature:document.getElementById('nature').value,
+    agency:document.getElementById('agency').value.trim(),
+    location:document.getElementById('location').value.trim(),
+    municipality:document.getElementById('municipality').value.trim(),
+    crossStreet:document.getElementById('crossStreet').value.trim(),
+    caller:document.getElementById('caller').value.trim(),
+    phone:document.getElementById('phone').value.trim(),
+    comments:document.getElementById('comments').value.trim()
+  };
+
+  try{
+    if(!incident.nature)throw new Error('Please select a call nature.');
+
+    const response=await fetch('/api/incidents',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(incident)
+    });
+
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Unable to create incident.');
+
+    showMessage('Incident created successfully. Incident #: '+(result.incidentNo||result.incident_no||result.id),true);
+    document.getElementById('incidentForm').reset();
+    updateNatureOptions();
+  }catch(error){
+    showMessage(error.message||'Could not connect to the server.');
+  }finally{
+    button.disabled=false;
+    button.textContent='CREATE INCIDENT';
+  }
+});
+
+async function initializePage(){
+  await loadUser();
+  try{
+    await loadIncidentSetup();
+    updateNatureOptions();
+  }catch(error){
+    showMessage(error.message||'Could not load incident setup.');
+  }
+}
+
+initializePage();
+</script>
+</body>
+</html>

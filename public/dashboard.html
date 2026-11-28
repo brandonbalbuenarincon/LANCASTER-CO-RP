@@ -1,0 +1,559 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lancaster County WebCAD | Dashboard</title>
+
+<script>
+(function () {
+    try {
+        if (localStorage.getItem("webcad-theme") === "night") {
+            document.documentElement.classList.add("night-mode");
+        }
+    } catch (error) {}
+})();
+</script>
+
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+
+:root {
+    color-scheme: light;
+}
+
+:root.night-mode {
+    color-scheme: dark;
+}
+
+body {
+    font-family:"Segoe UI",Arial,sans-serif;
+    background:#eef2f7;
+    color:#26364a;
+    transition:background .2s,color .2s;
+}
+
+header {
+    min-height:68px;
+    background:#17365d;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 28px;
+    box-shadow:0 2px 7px #0002;
+}
+
+.brand { display:flex; align-items:center; gap:12px; }
+
+.logo {
+    width:38px;
+    height:38px;
+    border:2px solid #ffffff88;
+    border-radius:5px;
+    display:grid;
+    place-items:center;
+    font-weight:bold;
+}
+
+.brand h1 { font-size:17px; }
+.brand small { font-size:10px; color:#c8d8e9; letter-spacing:1px; }
+
+.account {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-size:13px;
+}
+
+.account button {
+    background:#ffffff18;
+    color:white;
+    border:1px solid #ffffff55;
+    border-radius:4px;
+    padding:8px 13px;
+    cursor:pointer;
+}
+
+.account button:hover { background:#ffffff30; }
+
+.layout { display:flex; min-height:calc(100vh - 68px); }
+
+.sidebar {
+    width:225px;
+    background:#fff;
+    border-right:1px solid #dce3eb;
+    padding:22px 13px;
+    flex-shrink:0;
+}
+
+.nav-label {
+    color:#8793a3;
+    font-size:10px;
+    font-weight:bold;
+    letter-spacing:1px;
+    padding:10px;
+}
+
+.nav-item {
+    display:block;
+    padding:12px;
+    margin-bottom:4px;
+    border-radius:5px;
+    font-size:13px;
+    cursor:pointer;
+    color:#43536a;
+    text-decoration:none;
+}
+
+.nav-item.active {
+    background:#e8f0f9;
+    color:#174d80;
+    font-weight:600;
+}
+
+.nav-item:hover { background:#f0f4f8; }
+
+.coming-soon {
+    float:right;
+    font-size:9px;
+    color:#8995a5;
+    margin-top:2px;
+}
+
+main { flex:1; padding:28px; min-width:0; }
+
+.page-heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:23px;
+}
+
+.page-heading h2 { font-size:23px; color:#17365d; }
+
+.page-heading p {
+    font-size:13px;
+    color:#7a8798;
+    margin-top:5px;
+}
+
+.online {
+    background:#e4f5eb;
+    color:#21834b;
+    padding:7px 12px;
+    border-radius:4px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.cards {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(130px,1fr));
+    gap:15px;
+    margin-bottom:22px;
+}
+
+.stat {
+    background:white;
+    border:1px solid #dce3eb;
+    border-radius:6px;
+    padding:19px;
+}
+
+.stat-label { font-size:12px; color:#7c8999; margin-bottom:12px; }
+.stat-number { font-size:27px; font-weight:600; color:#17365d; }
+
+.grid {
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    gap:18px;
+}
+
+.panel {
+    background:white;
+    border:1px solid #dce3eb;
+    border-radius:6px;
+    margin-bottom:18px;
+    overflow:hidden;
+}
+
+.panel-heading {
+    padding:17px 19px;
+    border-bottom:1px solid #e6ebf1;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}
+
+.panel-heading h3 { font-size:14px; color:#253c59; }
+
+.panel-body { padding:18px; }
+
+.empty {
+    text-align:center;
+    padding:27px 10px;
+    color:#8a96a5;
+    font-size:13px;
+}
+
+.agency {
+    padding:13px 0;
+    border-bottom:1px solid #edf0f4;
+}
+
+.agency:last-child { border-bottom:none; }
+
+.agency strong {
+    display:block;
+    font-size:13px;
+    color:#334761;
+}
+
+.agency span {
+    font-size:11px;
+    color:#8490a0;
+    display:block;
+    margin-top:4px;
+}
+
+.status {
+    background:#edf2f7;
+    color:#64748b;
+    padding:4px 8px;
+    border-radius:4px;
+    font-size:10px;
+}
+
+.notice {
+    margin-top:15px;
+    font-size:11px;
+    color:#8490a0;
+    line-height:1.6;
+}
+
+footer {
+    padding:16px;
+    text-align:center;
+    color:#8b96a5;
+    font-size:11px;
+}
+
+/* NIGHT MODE */
+
+.night-mode body {
+    background:#111820;
+    color:#d6e0eb;
+}
+
+.night-mode header {
+    background:#101b2a;
+    box-shadow:0 2px 8px #0008;
+}
+
+.night-mode .sidebar {
+    background:#182330;
+    border-right-color:#2b3948;
+}
+
+.night-mode .nav-label { color:#8293a6; }
+
+.night-mode .nav-item { color:#c0ccda; }
+
+.night-mode .nav-item.active {
+    background:#263d56;
+    color:#91c5ff;
+}
+
+.night-mode .nav-item:hover { background:#253445; }
+
+.night-mode .coming-soon { color:#8393a5; }
+
+.night-mode .page-heading h2 { color:#d9e9fa; }
+
+.night-mode .page-heading p { color:#91a1b3; }
+
+.night-mode .online {
+    background:#183c30;
+    color:#72d69b;
+}
+
+.night-mode .stat,
+.night-mode .panel {
+    background:#1a2633;
+    border-color:#2c3b4b;
+}
+
+.night-mode .stat-label { color:#9aaabd; }
+
+.night-mode .stat-number { color:#d9eaff; }
+
+.night-mode .panel-heading {
+    border-bottom-color:#2c3b4b;
+}
+
+.night-mode .panel-heading h3 { color:#d9e5f2; }
+
+.night-mode .empty { color:#91a1b3; }
+
+.night-mode .agency {
+    border-bottom-color:#2c3b4b;
+}
+
+.night-mode .agency strong { color:#d3dfec; }
+
+.night-mode .agency span { color:#91a1b3; }
+
+.night-mode .status {
+    background:#293747;
+    color:#bdcce0;
+}
+
+.night-mode .notice,
+.night-mode footer { color:#8495a8; }
+
+.night-mode .nav-item.active {
+    background:#263d56;
+}
+
+@media(max-width:950px) {
+    .cards { grid-template-columns:repeat(2,1fr); }
+    .grid { grid-template-columns:1fr; }
+}
+
+@media(max-width:650px) {
+    .layout { display:block; }
+    .sidebar { width:100%; display:flex; overflow-x:auto; padding:8px; }
+    .nav-label { display:none; }
+    .nav-item { white-space:nowrap; }
+    main { padding:17px; }
+    header { padding:10px 14px; }
+    .brand h1 { font-size:13px; }
+    .account { gap:7px; }
+    .account button { padding:7px 9px; font-size:11px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">LC</div>
+        <div>
+            <h1>LANCASTER COUNTY WEBCAD</h1>
+            <small>COUNTYWIDE DISPATCH SYSTEM</small>
+        </div>
+    </div>
+
+    <div class="account">
+        <span id="displayName">Loading...</span>
+        <button id="themeButton" type="button">🌙 Night Mode</button>
+        <button id="logoutButton" type="button">Sign Out</button>
+    </div>
+</header>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="nav-label">WORKSPACE</div>
+
+        <a href="/dashboard.html" class="nav-item active">Dashboard</a>
+        <a href="/incidents.html" class="nav-item">Incidents</a>
+        <a href="/units.html" class="nav-item">
+            Unit Status <span class="coming-soon">COMING SOON</span>
+        </a>
+        <a href="/agencies.html" class="nav-item">
+            Agency Directory <span class="coming-soon">COMING SOON</span>
+        </a>
+
+        <div class="nav-label">ADMINISTRATION</div>
+
+        <a href="/admin.html" class="nav-item" id="adminNav" style="display:none">
+            System Administration
+        </a>
+    </aside>
+
+    <main>
+
+        <div class="page-heading">
+            <div>
+                <h2>System Dashboard</h2>
+                <p>Welcome to Lancaster County WebCAD.</p>
+            </div>
+            <span class="online">SYSTEM ONLINE</span>
+        </div>
+
+        <section class="cards">
+            <div class="stat">
+                <div class="stat-label">Active Incidents</div>
+                <div class="stat-number">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">Available Units</div>
+                <div class="stat-number">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">Dispatched Units</div>
+                <div class="stat-number">0</div>
+            </div>
+
+            <div class="stat">
+                <div class="stat-label">Connected Users</div>
+                <div class="stat-number">1</div>
+            </div>
+        </section>
+
+        <div class="grid">
+            <section>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Active Incidents</h3>
+                        <span class="status">0 ACTIVE</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="empty">
+                            No active incidents currently available.
+                        </div>
+                        <a href="/incidents.html" class="nav-item active">
+                            Open Incident Management →
+                        </a>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Unit Status Overview</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="empty">
+                            No unit status information loaded.
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <section>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>County Agency Directory</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="agency">
+                            <strong>Manheim Township Police</strong>
+                            <span>Law Enforcement</span>
+                        </div>
+                        <div class="agency">
+                            <strong>Lancaster City Police</strong>
+                            <span>Law Enforcement</span>
+                        </div>
+                        <div class="agency">
+                            <strong>Pennsylvania State Police</strong>
+                            <span>State Law Enforcement</span>
+                        </div>
+                        <div class="agency">
+                            <strong>Manheim Township Fire</strong>
+                            <span>Fire Department</span>
+                        </div>
+                        <div class="agency">
+                            <strong>Lancaster EMS</strong>
+                            <span>Emergency Medical Services</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Account Information</h3>
+                    </div>
+                    <div class="panel-body">
+                        <div class="agency">
+                            <strong id="accountUsername">Loading...</strong>
+                            <span id="accountRole">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <p class="notice">
+            Simulation environment. Not connected to public-safety networks.
+        </p>
+
+    </main>
+</div>
+
+<footer>
+    Lancaster County WebCAD | Countywide Dispatch System
+</footer>
+
+<script>
+function applyTheme() {
+    const isNight = document.documentElement.classList.contains("night-mode");
+
+    document.getElementById("themeButton").textContent =
+        isNight ? "☀️ Day Mode" : "🌙 Night Mode";
+}
+
+document.getElementById("themeButton").addEventListener("click", () => {
+    const isNight = document.documentElement.classList.toggle("night-mode");
+
+    try {
+        localStorage.setItem("webcad-theme", isNight ? "night" : "day");
+    } catch (error) {}
+
+    applyTheme();
+});
+
+async function loadUser() {
+    try {
+        const response = await fetch("/api/me");
+
+        if (!response.ok) {
+            window.location.replace("/");
+            return;
+        }
+
+        const data = await response.json();
+        const user = data.user;
+
+        document.getElementById("displayName").textContent =
+            user.displayName;
+
+        document.getElementById("accountUsername").textContent =
+            user.username;
+
+        document.getElementById("accountRole").textContent =
+            user.role.replaceAll("_", " ").toUpperCase();
+
+        if (user.role === "system_admin") {
+            document.getElementById("adminNav").style.display = "block";
+        }
+
+    } catch (error) {
+        window.location.replace("/");
+    }
+}
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+    try {
+        await fetch("/api/logout", { method:"POST" });
+        window.location.replace("/");
+    } catch (error) {
+        alert("Unable to sign out.");
+    }
+});
+
+applyTheme();
+loadUser();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,498 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebCAD | User Management</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#123b66;color:white;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:23px}
+header p{margin:5px 0 0;color:#cbdced;font-size:13px}
+nav{background:white;padding:13px 28px;border-bottom:1px solid #dbe3ec;display:flex;flex-wrap:wrap;gap:20px}
+nav a{color:#24527d;text-decoration:none;font-weight:bold;font-size:14px}
+nav a:hover{text-decoration:underline}
+main{max-width:1400px;margin:25px auto;padding:0 22px}
+.panel{background:white;border:1px solid #dce4ed;border-radius:9px;padding:20px;margin-bottom:22px;box-shadow:0 2px 5px #00000008}
+.panel h2{font-size:19px;margin:0 0 18px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;font-weight:bold;color:#475569}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:5px;font-size:14px;background:white;color:#1e293b}
+input:focus,select:focus{outline:2px solid #93c5fd;border-color:#2563eb}
+button{background:#174c7e;color:white;border:0;border-radius:5px;padding:10px 15px;cursor:pointer;font-weight:bold}
+button:hover{background:#10385e}
+button.secondary{background:#64748b}
+button.secondary:hover{background:#475569}
+button.danger{background:#a83232}
+button.danger:hover{background:#812626}
+button:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.notice{padding:12px 15px;border-radius:6px;margin-bottom:20px;font-size:14px;background:#e8f2fb;border:1px solid #c7dced;color:#174c7e}
+.notice.error{background:#fff0f0;border-color:#efcaca;color:#9b2525}
+.notice.success{background:#eaf7ee;border-color:#c6e6ce;color:#216b35}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px;font-size:14px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e5eaf0;vertical-align:middle}
+th{background:#f5f8fb;color:#475569}
+.status{font-weight:bold}
+.active{color:#16803d}
+.inactive{color:#a83232}
+.small{font-size:12px;color:#64748b;margin-top:5px}
+#editPanel{display:none}
+footer{text-align:center;padding:25px;color:#64748b;font-size:12px}
+@media(max-width:600px){header{padding:18px}nav{padding:13px 18px;gap:14px}main{padding:0 14px}}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>LANCASTER COUNTY WEBCAD</h1>
+        <p>User and Account Management</p>
+    </div>
+    <strong id="accountName">Loading account...</strong>
+</header>
+
+<nav>
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/incidents.html">Incidents</a>
+    <a href="/units.html">Unit Status</a>
+    <a href="/agencies.html">Agency Directory</a>
+    <a href="/admin.html">System Administration</a>
+    <a href="/users.html">User Management</a>
+</nav>
+
+<main>
+
+    <div id="notice" class="notice">Loading account information...</div>
+
+    <section class="panel" id="createPanel">
+        <h2>Create New User Account</h2>
+
+        <form id="createForm">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="newUsername">Username</label>
+                    <input id="newUsername" required minlength="3" maxlength="30"
+                           pattern="[a-zA-Z0-9._-]+"
+                           placeholder="Example: jsmith">
+                </div>
+
+                <div class="field">
+                    <label for="newDisplayName">Display Name</label>
+                    <input id="newDisplayName" required maxlength="80"
+                           placeholder="Full display name">
+                </div>
+
+                <div class="field">
+                    <label for="newPassword">Temporary Password</label>
+                    <input id="newPassword" type="password" required minlength="10"
+                           autocomplete="new-password"
+                           placeholder="At least 10 characters">
+                </div>
+
+                <div class="field" id="newRoleField">
+                    <label for="newRole">Account Role</label>
+                    <select id="newRole">
+                        <option value="member">Member</option>
+                        <option value="agency_admin">Agency Admin</option>
+                        <option value="dispatcher">Dispatcher</option>
+                        <option value="supervisor">Supervisor</option>
+                        <option value="system_admin">System Admin</option>
+                    </select>
+                </div>
+
+                <div class="field" id="newAgencyField">
+                    <label for="newAgency">Assigned Agency</label>
+                    <select id="newAgency" required>
+                        <option value="">Loading agencies...</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="small">
+                Usernames are automatically converted to lowercase.
+                Temporary passwords must contain at least 10 characters.
+            </div>
+
+            <div class="actions">
+                <button type="submit">Create Account</button>
+                <button type="reset" class="secondary">Clear Form</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel" id="editPanel">
+        <h2>Edit User Account</h2>
+
+        <form id="editForm">
+            <input type="hidden" id="editId">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="editUsername">Username</label>
+                    <input id="editUsername" disabled>
+                </div>
+
+                <div class="field">
+                    <label for="editDisplayName">Display Name</label>
+                    <input id="editDisplayName" required maxlength="80">
+                </div>
+
+                <div class="field" id="editRoleField">
+                    <label for="editRole">Account Role</label>
+                    <select id="editRole">
+                        <option value="member">Member</option>
+                        <option value="agency_admin">Agency Admin</option>
+                        <option value="dispatcher">Dispatcher</option>
+                        <option value="supervisor">Supervisor</option>
+                        <option value="system_admin">System Admin</option>
+                    </select>
+                </div>
+
+                <div class="field" id="editAgencyField">
+                    <label for="editAgency">Assigned Agency</label>
+                    <select id="editAgency">
+                        <option value="">Select agency</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="editActive">Account Status</label>
+                    <select id="editActive">
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit">Save Changes</button>
+                <button type="button" class="secondary" onclick="closeEditor()">Cancel</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Registered User Accounts</h2>
+
+        <div class="actions" style="margin-top:0;margin-bottom:15px">
+            <button type="button" onclick="loadUsers()">Refresh User List</button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Display Name</th>
+                        <th>Role</th>
+                        <th>Agency</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userTable">
+                    <tr><td colspan="6">Loading users...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    Lancaster County WebCAD | Simulation Environment
+</footer>
+
+<script>
+let currentUser = null;
+let agencies = [];
+let users = [];
+
+const roleNames = {
+    system_admin: "System Admin",
+    supervisor: "Supervisor",
+    dispatcher: "Dispatcher",
+    agency_admin: "Agency Admin",
+    member: "Member"
+};
+
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.error || data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+function showNotice(message, type = "") {
+    const notice = document.getElementById("notice");
+    notice.textContent = message;
+    notice.className = "notice" + (type ? " " + type : "");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function fillAgencySelect(selectId, selectedId = "") {
+    const select = document.getElementById(selectId);
+
+    select.innerHTML = '<option value="">Select agency</option>';
+
+    agencies.forEach(agency => {
+        const option = document.createElement("option");
+        option.value = agency.id;
+        option.textContent = agency.name;
+        if (String(agency.id) === String(selectedId)) {
+            option.selected = true;
+        }
+        select.appendChild(option);
+    });
+}
+
+async function loadAccount() {
+    const data = await api("/api/me");
+    currentUser = data.user;
+
+    document.getElementById("accountName").textContent =
+        currentUser.displayName || currentUser.username;
+
+    if (!["system_admin", "agency_admin"].includes(currentUser.role)) {
+        document.getElementById("createPanel").style.display = "none";
+        document.querySelector(".panel:last-of-type").style.display = "none";
+        showNotice("Your account does not have permission to manage users.", "error");
+        return false;
+    }
+
+    if (currentUser.role === "agency_admin") {
+        document.getElementById("newRoleField").style.display = "none";
+        document.getElementById("newAgencyField").style.display = "none";
+        document.getElementById("editRoleField").style.display = "none";
+        document.getElementById("editAgencyField").style.display = "none";
+    }
+
+    return true;
+}
+
+async function loadAgencies() {
+    const data = await api("/api/agencies");
+    agencies = data.agencies || [];
+
+    fillAgencySelect("newAgency");
+    fillAgencySelect("editAgency");
+}
+
+async function loadUsers() {
+    const table = document.getElementById("userTable");
+    table.innerHTML = '<tr><td colspan="6">Loading users...</td></tr>';
+
+    try {
+        const data = await api("/api/users");
+        users = data.users || [];
+
+        if (!users.length) {
+            table.innerHTML = '<tr><td colspan="6">No user accounts found.</td></tr>';
+            return;
+        }
+
+        table.innerHTML = users.map(user => {
+            const isSelf = Number(user.id) === Number(currentUser.id);
+            const statusClass = user.active ? "active" : "inactive";
+
+            return `
+                <tr>
+                    <td>${escapeHTML(user.username)}</td>
+                    <td>${escapeHTML(user.display_name)}</td>
+                    <td>${escapeHTML(roleNames[user.role] || user.role)}</td>
+                    <td>${escapeHTML(user.agency_name || "Countywide / None")}</td>
+                    <td class="status ${statusClass}">
+                        ${user.active ? "Active" : "Inactive"}
+                    </td>
+                    <td>
+                        ${isSelf
+                            ? '<span class="small">Your account</span>'
+                            : `<button type="button" onclick="editUser(${Number(user.id)})">Edit</button>
+                               <button type="button" class="secondary" onclick="resetPassword(${Number(user.id)})">Reset Password</button>`
+                        }
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+    } catch (error) {
+        table.innerHTML =
+            '<tr><td colspan="6">Unable to load user accounts.</td></tr>';
+        showNotice(error.message, "error");
+    }
+}
+
+document.getElementById("createForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const payload = {
+        username: document.getElementById("newUsername").value,
+        displayName: document.getElementById("newDisplayName").value,
+        password: document.getElementById("newPassword").value,
+        role: currentUser.role === "agency_admin"
+            ? "member"
+            : document.getElementById("newRole").value,
+        agencyId: currentUser.role === "agency_admin"
+            ? currentUser.agencyId
+            : document.getElementById("newAgency").value
+    };
+
+    try {
+        await api("/api/users", {
+            method: "POST",
+            body: JSON.stringify(payload)
+        });
+
+        document.getElementById("createForm").reset();
+        showNotice("User account created successfully.", "success");
+        await loadUsers();
+
+    } catch (error) {
+        showNotice(error.message, "error");
+    }
+});
+
+function editUser(id) {
+    const user = users.find(item => Number(item.id) === Number(id));
+
+    if (!user) return;
+
+    document.getElementById("editId").value = user.id;
+    document.getElementById("editUsername").value = user.username;
+    document.getElementById("editDisplayName").value = user.display_name || "";
+    document.getElementById("editRole").value = user.role;
+    document.getElementById("editActive").value = String(Boolean(user.active));
+
+    fillAgencySelect("editAgency", user.agency_id);
+
+    document.getElementById("editPanel").style.display = "block";
+    document.getElementById("editPanel").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+function closeEditor() {
+    document.getElementById("editPanel").style.display = "none";
+    document.getElementById("editForm").reset();
+}
+
+document.getElementById("editForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const id = document.getElementById("editId").value;
+
+    const payload = {
+        displayName: document.getElementById("editDisplayName").value,
+        active: document.getElementById("editActive").value === "true"
+    };
+
+    if (currentUser.role === "system_admin") {
+        payload.role = document.getElementById("editRole").value;
+        payload.agencyId = document.getElementById("editAgency").value;
+    }
+
+    try {
+        await api("/api/users/" + encodeURIComponent(id), {
+            method: "PATCH",
+            body: JSON.stringify(payload)
+        });
+
+        closeEditor();
+        showNotice("User account updated successfully.", "success");
+        await loadUsers();
+
+    } catch (error) {
+        showNotice(error.message, "error");
+    }
+});
+
+async function resetPassword(id) {
+    const user = users.find(item => Number(item.id) === Number(id));
+    if (!user) return;
+
+    const newPassword = prompt(
+        "Enter a new temporary password for " + user.username +
+        ". It must be at least 10 characters."
+    );
+
+    if (newPassword === null) return;
+
+    if (newPassword.length < 10) {
+        showNotice("Password must be at least 10 characters.", "error");
+        return;
+    }
+
+    try {
+        const data = await api(
+            "/api/users/" + encodeURIComponent(id) + "/reset-password",
+            {
+                method: "POST",
+                body: JSON.stringify({ newPassword })
+            }
+        );
+
+        showNotice(data.message || "Password reset successfully.", "success");
+
+    } catch (error) {
+        showNotice(error.message, "error");
+    }
+}
+
+async function startPage() {
+    try {
+        const permitted = await loadAccount();
+
+        if (!permitted) return;
+
+        await loadAgencies();
+        await loadUsers();
+
+        showNotice("User management loaded successfully.", "success");
+
+    } catch (error) {
+        showNotice(error.message, "error");
+    }
+}
+
+startPage();
+</script>
+
+</body>
+</html>

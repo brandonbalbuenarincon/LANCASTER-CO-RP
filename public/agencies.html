@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agency Directory | Lancaster County WebCAD</title>
+
+<script>
+(function(){
+ if(localStorage.getItem("webcad-theme")==="night"){
+  document.documentElement.classList.add("night-mode");
+ }
+})();
+</script>
+
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family:Arial,sans-serif; background:#f1f5f9; color:#1e293b; }
+header { background:#173b65; color:white; padding:18px 28px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+header h1 { margin:0; font-size:21px; }
+header small { display:block; margin-top:5px; color:#cbd5e1; }
+nav { background:white; padding:13px 28px; border-bottom:1px solid #dbe3ec; }
+nav a { color:#24588b; text-decoration:none; font-weight:bold; margin-right:20px; font-size:14px; }
+nav a:hover { text-decoration:underline; }
+main { max-width:1250px; margin:28px auto; padding:0 20px; }
+.heading { display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap; margin-bottom:20px; }
+h2 { margin:0 0 6px; }
+.muted { color:#64748b; font-size:14px; }
+.panel { background:white; border:1px solid #dbe3ec; border-radius:8px; padding:20px; margin-bottom:20px; }
+.toolbar { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+input,select { padding:10px 12px; border:1px solid #cbd5e1; border-radius:5px; font-size:14px; }
+input { flex:1; min-width:220px; }
+button { border:0; border-radius:5px; padding:10px 16px; background:#24588b; color:white; cursor:pointer; font-weight:bold; }
+button:hover { background:#19436d; }
+button.secondary { background:#64748b; }
+table { width:100%; border-collapse:collapse; }
+th,td { padding:13px 12px; text-align:left; border-bottom:1px solid #e2e8f0; font-size:14px; }
+th { background:#f8fafc; color:#475569; font-size:12px; text-transform:uppercase; }
+.type { display:inline-block; background:#eaf1f8; color:#24588b; padding:4px 8px; border-radius:4px; font-size:12px; }
+.status { display:inline-block; padding:4px 9px; border-radius:12px; font-size:12px; font-weight:bold; background:#dcfce7; color:#166534; }
+.empty { padding:28px; text-align:center; color:#64748b; }
+#error { color:#b91c1c; margin-bottom:12px; }
+
+/* NIGHT MODE */
+html.night-mode body { background:#111827; color:#e5e7eb; }
+html.night-mode nav { background:#1f2937; border-color:#374151; }
+html.night-mode nav a { color:#93c5fd; }
+html.night-mode .panel { background:#1f2937; border-color:#374151; }
+html.night-mode .muted { color:#9ca3af; }
+html.night-mode input,
+html.night-mode select { background:#111827; color:#e5e7eb; border-color:#4b5563; }
+html.night-mode input::placeholder { color:#9ca3af; }
+html.night-mode th { background:#111827; color:#cbd5e1; }
+html.night-mode td { border-color:#374151; }
+html.night-mode .type { background:#1e3a5f; color:#bfdbfe; }
+html.night-mode .status { background:#14532d; color:#bbf7d0; }
+html.night-mode .empty { color:#9ca3af; }
+html.night-mode #error { color:#fca5a5; }
+
+@media(max-width:650px) {
+ header { padding:16px; }
+ nav { padding:13px 16px; }
+ nav a { display:inline-block; margin:5px 12px 5px 0; }
+ main { padding:0 12px; }
+ .panel { overflow-x:auto; padding:12px; }
+ table { min-width:650px; }
+}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <h1>LANCASTER COUNTY WEBCAD</h1>
+  <small>COUNTYWIDE DISPATCH SYSTEM</small>
+ </div>
+ <div>
+  <button class="secondary" id="themeToggle" type="button">Night Mode</button>
+  <button onclick="logout()">Sign Out</button>
+ </div>
+</header>
+
+<nav>
+ <a href="/dashboard.html">Dashboard</a>
+ <a href="/incidents.html">Incidents</a>
+ <a href="/units.html">Unit Status</a>
+ <a href="/agencies.html">Agency Directory</a>
+ <a href="/personnel.html">Personnel</a>
+</nav>
+
+<main>
+ <div class="heading">
+  <div>
+   <h2>Agency Directory</h2>
+   <div class="muted" id="subtitle">Loading agency directory...</div>
+  </div>
+  <button onclick="loadAgencies()">Refresh Directory</button>
+ </div>
+
+ <section class="panel">
+  <div class="toolbar">
+   <input id="search" placeholder="Search agency name..." oninput="renderAgencies()">
+   <select id="typeFilter" onchange="renderAgencies()">
+    <option value="all">All Agency Types</option>
+    <option value="Fire">Fire</option>
+    <option value="EMS">EMS</option>
+    <option value="Law Enforcement">Law Enforcement</option>
+    <option value="Emergency Management">Emergency Management</option>
+    <option value="Special Response Task Forces">Special Response Task Forces</option>
+   </select>
+  </div>
+
+  <div id="error"></div>
+  <table>
+   <thead>
+    <tr>
+     <th>Agency Name</th>
+     <th>Agency Type</th>
+     <th>Status</th>
+    </tr>
+   </thead>
+   <tbody id="agencyTable">
+    <tr><td colspan="3" class="empty">Loading agencies...</td></tr>
+   </tbody>
+  </table>
+ </section>
+</main>
+
+<script>
+let agencies = [];
+
+function applyTheme() {
+ const isNight = localStorage.getItem("webcad-theme") === "night";
+ document.documentElement.classList.toggle("night-mode", isNight);
+ document.getElementById("themeToggle").textContent =
+  isNight ? "Day Mode" : "Night Mode";
+}
+
+document.getElementById("themeToggle").addEventListener("click", () => {
+ const isNight = document.documentElement.classList.toggle("night-mode");
+ localStorage.setItem("webcad-theme", isNight ? "night" : "day");
+ document.getElementById("themeToggle").textContent =
+  isNight ? "Day Mode" : "Night Mode";
+});
+
+async function api(url, options = {}) {
+ const response = await fetch(url, {
+  credentials:"same-origin",
+  ...options,
+  headers:{"Content-Type":"application/json",...(options.headers || {})}
+ });
+ let data = {};
+ try { data = await response.json(); } catch {}
+ if (response.status === 401) {
+  window.location.href = "/";
+  throw new Error("Please sign in again.");
+ }
+ if (!response.ok) throw new Error(data.error || data.message || "Request failed.");
+ return data;
+}
+
+async function loadAgencies() {
+ const error = document.getElementById("error");
+ const table = document.getElementById("agencyTable");
+ error.textContent = "";
+ table.innerHTML = '<tr><td colspan="3" class="empty">Loading agencies...</td></tr>';
+
+ try {
+  const result = await api("/api/agencies");
+  agencies = Array.isArray(result) ? result : (result.agencies || []);
+  document.getElementById("subtitle").textContent =
+   agencies.length + " active agency record(s)";
+  renderAgencies();
+ } catch (err) {
+  error.textContent = err.message;
+  table.innerHTML = '<tr><td colspan="3" class="empty">Unable to load agencies.</td></tr>';
+ }
+}
+
+function renderAgencies() {
+ const search = document.getElementById("search").value.toLowerCase();
+ const type = document.getElementById("typeFilter").value;
+ const table = document.getElementById("agencyTable");
+
+ const filtered = agencies.filter(agency => {
+  const name = (agency.name || "").toLowerCase();
+  const agencyType = agency.agency_type || "";
+  return name.includes(search) && (type === "all" || agencyType === type);
+ });
+
+ if (!filtered.length) {
+  table.innerHTML = '<tr><td colspan="3" class="empty">No matching agencies found.</td></tr>';
+  return;
+ }
+
+ table.innerHTML = filtered.map(agency => `
+  <tr>
+   <td><strong>${escapeHTML(agency.name || "Unnamed Agency")}</strong></td>
+   <td><span class="type">${escapeHTML(agency.agency_type || "Other")}</span></td>
+   <td><span class="status">Active</span></td>
+  </tr>
+ `).join("");
+}
+
+function escapeHTML(value) {
+ return String(value).replace(/[&<>"']/g, char => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[char]);
+}
+
+async function logout() {
+ try {
+  await fetch("/api/logout",{method:"POST",credentials:"same-origin"});
+ } finally {
+  window.location.href = "/";
+ }
+}
+
+applyTheme();
+loadAgencies();
+</script>
+</body>
+</html>

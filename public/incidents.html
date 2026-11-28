@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incident Queue | Lancaster County WebCAD</title>
+
+<script>
+(function(){
+ try{
+  if(localStorage.getItem("webcad-theme")==="night"){
+   document.documentElement.classList.add("night-mode");
+  }
+ }catch(error){}
+})();
+</script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#edf1f6;
+ color:#26364a;
+ transition:background .2s,color .2s;
+}
+
+header{
+ background:#17365d;
+ color:white;
+ padding:18px 26px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+}
+
+header h1{font-size:19px;margin:0 0 5px}
+header small{color:#c8d8eb}
+
+.header-account{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ font-size:13px;
+}
+
+header button{
+ background:#ffffff18;
+ color:white;
+ border:1px solid #ffffff55;
+ border-radius:4px;
+ padding:8px 12px;
+ cursor:pointer;
+}
+
+nav{
+ background:white;
+ padding:14px 26px;
+ border-bottom:1px solid #d5dce6;
+}
+
+nav a{
+ color:#24568b;
+ text-decoration:none;
+ font-size:13px;
+ font-weight:bold;
+ margin-right:23px;
+}
+
+main{max-width:1400px;margin:26px auto;padding:0 20px}
+
+.top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ margin-bottom:20px;
+}
+
+h2{margin:0;font-size:24px}
+
+button{
+ border:0;
+ border-radius:4px;
+ padding:11px 15px;
+ cursor:pointer;
+ font-weight:bold;
+}
+
+.primary{background:#1764a5;color:white}
+.secondary{background:#e3e9f0;color:#34465c}
+
+.filters{
+ background:white;
+ border:1px solid #d9e0e8;
+ border-radius:6px;
+ padding:17px;
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap;
+ margin-bottom:17px;
+}
+
+input,select{
+ padding:10px;
+ border:1px solid #cbd4df;
+ border-radius:4px;
+ font-size:13px;
+ background:white;
+ color:#26364a;
+}
+
+#search{flex:1;min-width:220px}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:13px;
+ margin-bottom:18px;
+}
+
+.stat{
+ background:white;
+ border:1px solid #d9e0e8;
+ border-radius:6px;
+ padding:16px;
+}
+
+.stat small{
+ display:block;
+ color:#68788c;
+ font-size:11px;
+ font-weight:bold;
+ margin-bottom:9px;
+}
+
+.stat strong{font-size:25px}
+
+.panel{
+ background:white;
+ border:1px solid #d9e0e8;
+ border-radius:6px;
+ overflow:hidden;
+}
+
+.panel-head{
+ padding:15px 18px;
+ border-bottom:1px solid #d9e0e8;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+
+.panel-head strong{font-size:14px}
+
+.table-wrap{overflow-x:auto}
+
+table{
+ border-collapse:collapse;
+ width:100%;
+ min-width:850px;
+}
+
+th{
+ text-align:left;
+ background:#f5f7fa;
+ color:#64748b;
+ font-size:11px;
+ padding:13px 14px;
+}
+
+td{
+ padding:14px;
+ border-top:1px solid #e8edf2;
+ font-size:12px;
+}
+
+tr:hover td{background:#f8fafc}
+
+.number{color:#1764a5;font-weight:bold}
+.priority{font-weight:bold}
+.p1{color:#bd2525}
+.p2{color:#b66b08}
+.p3{color:#287348}
+.p4{color:#426b91}
+.p9{color:#718096}
+
+.status{
+ display:inline-block;
+ padding:5px 8px;
+ border-radius:3px;
+ background:#fff2d7;
+ color:#916000;
+ font-size:10px;
+ font-weight:bold;
+}
+
+.open{background:#e7f0fb;color:#24568b}
+.view{background:#e5edf7;color:#24568b;padding:7px 11px;font-size:11px}
+.empty{text-align:center;padding:35px;color:#718096}
+.notice{text-align:center;color:#78869a;font-size:11px;margin:20px}
+
+#message{
+ display:none;
+ padding:12px;
+ background:#fdeaea;
+ color:#922;
+ border-radius:4px;
+ margin-bottom:15px;
+}
+
+/* NIGHT MODE */
+
+.night-mode body{
+ background:#111820;
+ color:#d6e0eb;
+}
+
+.night-mode header{background:#101b2a}
+
+.night-mode nav{
+ background:#182330;
+ border-bottom-color:#2c3b4b;
+}
+
+.night-mode nav a{color:#91c5ff}
+
+.night-mode h2{color:#e0eaf5}
+
+.night-mode .filters,
+.night-mode .stat,
+.night-mode .panel{
+ background:#1a2633;
+ border-color:#2c3b4b;
+}
+
+.night-mode .filters input,
+.night-mode .filters select{
+ background:#111c28;
+ color:#d6e0eb;
+ border-color:#3a4b5d;
+}
+
+.night-mode .filters input::placeholder{color:#8293a6}
+
+.night-mode .secondary{
+ background:#304155;
+ color:#dce8f5;
+}
+
+.night-mode .stat small{color:#9aaabd}
+.night-mode .stat strong{color:#e0eaf5}
+
+.night-mode .panel-head{border-bottom-color:#2c3b4b}
+
+.night-mode th{
+ background:#243343;
+ color:#aebfd1;
+}
+
+.night-mode td{border-top-color:#2c3b4b}
+
+.night-mode tr:hover td{background:#243343}
+
+.night-mode .number{color:#91c5ff}
+
+.night-mode .p1{color:#ff7777}
+.night-mode .p2{color:#e9b76b}
+.night-mode .p3{color:#78d6a0}
+.night-mode .p4{color:#91c5ff}
+.night-mode .p9{color:#a5b3c3}
+
+.night-mode .status{
+ background:#493b22;
+ color:#f3c66e;
+}
+
+.night-mode .open{
+ background:#263f5a;
+ color:#a6d1ff;
+}
+
+.night-mode .view{
+ background:#30465e;
+ color:#c3ddfa;
+}
+
+.night-mode .empty,
+.night-mode .notice{color:#91a1b3}
+
+.night-mode #message{
+ background:#492727;
+ color:#ffb2b2;
+}
+
+@media(max-width:750px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .top{align-items:flex-start;flex-direction:column}
+}
+
+@media(max-width:550px){
+ header{padding:14px}
+ header h1{font-size:15px}
+ .header-account{gap:7px;flex-wrap:wrap;justify-content:flex-end}
+ header button{padding:7px 9px;font-size:11px}
+ nav{padding:13px}
+ nav a{margin-right:12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>
+<h1>LANCASTER COUNTY WEBCAD</h1>
+<small>COUNTYWIDE INCIDENT MANAGEMENT</small>
+</div>
+
+<div class="header-account">
+ <span id="userName">Loading account...</span>
+ <button id="themeButton" type="button">🌙 Night Mode</button>
+</div>
+</header>
+
+<nav>
+<a href="/dashboard.html">Dashboard</a>
+<a href="/incidents.html">Incidents</a>
+<a href="/new-incident.html">New Incident</a>
+</nav>
+
+<main>
+
+<div class="top">
+<div>
+<h2>Incident Queue</h2>
+<div style="color:#718096;font-size:12px;margin-top:6px">
+Countywide incident activity
+</div>
+</div>
+
+<button class="primary" onclick="location.href='/new-incident.html'">
++ NEW INCIDENT
+</button>
+</div>
+
+<div id="message"></div>
+
+<div class="stats">
+<div class="stat">
+<small>TOTAL INCIDENTS</small>
+<strong id="totalCount">—</strong>
+</div>
+
+<div class="stat">
+<small>PENDING</small>
+<strong id="pendingCount">—</strong>
+</div>
+
+<div class="stat">
+<small>WORKING</small>
+<strong id="workingCount">—</strong>
+</div>
+
+<div class="stat">
+<small>CLOSED</small>
+<strong id="closedCount">—</strong>
+</div>
+</div>
+
+<div class="filters">
+<input id="search" placeholder="Search incident number, nature, or location..." autocomplete="off">
+
+<select id="statusFilter">
+<option value="">All Statuses</option>
+<option>Pending</option>
+<option>Working</option>
+<option>On Scene</option>
+<option>Transporting</option>
+<option>Closed</option>
+</select>
+
+<select id="priorityFilter">
+<option value="">All Priorities</option>
+<option value="P-1">P-1 - Highest</option>
+<option value="P-2">P-2</option>
+<option value="P-3">P-3</option>
+<option value="P-4">P-4</option>
+<option value="P-9">P-9 - Lowest</option>
+</select>
+
+<button class="secondary" id="refreshButton">REFRESH</button>
+</div>
+
+<section class="panel">
+<div class="panel-head">
+<strong>INCIDENTS</strong>
+<span id="lastUpdated" style="font-size:11px;color:#78869a"></span>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>INCIDENT NUMBER</th>
+<th>NATURE</th>
+<th>LOCATION</th>
+<th>PRIORITY</th>
+<th>STATUS</th>
+<th>RECEIVED</th>
+<th>ACTION</th>
+</tr>
+</thead>
+
+<tbody id="incidentRows">
+<tr><td colspan="7" class="empty">Loading incidents...</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<div class="notice">
+Simulation environment — not connected to public-safety networks.
+</div>
+
+</main>
+
+<script>
+let incidents=[];
+
+function applyTheme(){
+ const isNight=document.documentElement.classList.contains("night-mode");
+
+ document.getElementById("themeButton").textContent=
+  isNight?"☀️ Day Mode":"🌙 Night Mode";
+}
+
+document.getElementById("themeButton").addEventListener("click",()=>{
+ const isNight=document.documentElement.classList.toggle("night-mode");
+
+ try{
+  localStorage.setItem("webcad-theme",isNight?"night":"day");
+ }catch(error){}
+
+ applyTheme();
+});
+
+async function api(url){
+ const response=await fetch(url);
+ const data=await response.json();
+
+ if(!response.ok)throw new Error(data.error||"Request failed.");
+
+ return data;
+}
+
+async function loadUser(){
+ try{
+  const data=await api("/api/me");
+  const user=data.user||data;
+
+  document.getElementById("userName").textContent=
+   user.displayName||user.display_name||user.username||"Logged In";
+
+ }catch(error){
+  location.href="/";
+ }
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[char]));
+}
+
+function formatDate(value){
+ if(!value)return "—";
+
+ const date=new Date(value);
+
+ return isNaN(date)?"—":date.toLocaleString();
+}
+
+function render(){
+ const search=document.getElementById("search").value.toLowerCase().trim();
+ const status=document.getElementById("statusFilter").value.toLowerCase();
+ const priority=document.getElementById("priorityFilter").value.toUpperCase();
+
+ const filtered=incidents.filter(i=>{
+  const text=[
+   i.incident_number,
+   i.nature,
+   i.location
+  ].join(" ").toLowerCase();
+
+  return text.includes(search)&&
+   (!status||String(i.status).toLowerCase()===status)&&
+   (!priority||String(i.priority).toUpperCase()===priority);
+ });
+
+ document.getElementById("totalCount").textContent=incidents.length;
+
+ document.getElementById("pendingCount").textContent=
+  incidents.filter(i=>String(i.status).toLowerCase()==="pending").length;
+
+ document.getElementById("workingCount").textContent=
+  incidents.filter(i=>String(i.status).toLowerCase()==="working").length;
+
+ document.getElementById("closedCount").textContent=
+  incidents.filter(i=>String(i.status).toLowerCase()==="closed").length;
+
+ const rows=document.getElementById("incidentRows");
+
+ if(!filtered.length){
+  rows.innerHTML='<tr><td colspan="7" class="empty">No incidents match your search.</td></tr>';
+  return;
+ }
+
+ rows.innerHTML=filtered.map(i=>{
+  const p=String(i.priority).toUpperCase();
+
+  const priorityClass={
+   "P-1":"p1",
+   "P-2":"p2",
+   "P-3":"p3",
+   "P-4":"p4",
+   "P-9":"p9"
+  }[p]||"";
+
+  const statusClass=
+   String(i.status).toLowerCase()==="working"?"open":"";
+
+  return `<tr>
+   <td class="number">${escapeHTML(i.incident_number)}</td>
+   <td><strong>${escapeHTML(i.nature)}</strong></td>
+   <td>${escapeHTML(i.location)}</td>
+   <td class="priority ${priorityClass}">${escapeHTML(i.priority)}</td>
+   <td><span class="status ${statusClass}">${escapeHTML(i.status)}</span></td>
+   <td>${escapeHTML(formatDate(i.created_at))}</td>
+   <td><button class="view" onclick="openIncident(${Number(i.id)})">VIEW</button></td>
+  </tr>`;
+ }).join("");
+}
+
+async function loadIncidents(){
+ const rows=document.getElementById("incidentRows");
+
+ rows.innerHTML='<tr><td colspan="7" class="empty">Loading incidents...</td></tr>';
+
+ try{
+  const data=await api("/api/incidents");
+
+  incidents=data.incidents||[];
+
+  render();
+
+  document.getElementById("lastUpdated").textContent=
+   "Updated "+new Date().toLocaleTimeString();
+
+  document.getElementById("message").style.display="none";
+
+ }catch(error){
+  rows.innerHTML='<tr><td colspan="7" class="empty">Unable to load incidents.</td></tr>';
+
+  const message=document.getElementById("message");
+  message.textContent=error.message;
+  message.style.display="block";
+ }
+}
+
+function openIncident(id){
+ location.href="/incident-details.html?id="+encodeURIComponent(id);
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("statusFilter").addEventListener("change",render);
+document.getElementById("priorityFilter").addEventListener("change",render);
+document.getElementById("refreshButton").addEventListener("click",loadIncidents);
+
+applyTheme();
+loadUser();
+loadIncidents();
+
+setInterval(loadIncidents,15000);
+</script>
+
+</body>
+</html>

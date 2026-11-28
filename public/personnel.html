@@ -1,0 +1,910 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personnel Management | Lancaster County WebCAD</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #173b65;
+    color: white;
+    padding: 18px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 { margin: 0; font-size: 21px; }
+header small { display: block; margin-top: 5px; color: #cbd5e1; }
+
+nav {
+    background: white;
+    padding: 13px 28px;
+    border-bottom: 1px solid #dbe3ec;
+}
+
+nav a {
+    color: #24588b;
+    text-decoration: none;
+    font-weight: bold;
+    margin-right: 22px;
+    font-size: 14px;
+}
+
+nav a:hover { text-decoration: underline; }
+
+main {
+    max-width: 1250px;
+    margin: 28px auto;
+    padding: 0 20px;
+}
+
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.page-heading h2 { margin: 0 0 6px; }
+
+.muted {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #dbe3ec;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.panel h3 {
+    margin: 0 0 8px;
+}
+
+.toolbar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    font-size: 14px;
+    background: white;
+    color: #1e293b;
+}
+
+button {
+    border: 0;
+    border-radius: 5px;
+    padding: 10px 16px;
+    background: #24588b;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:hover { background: #19436d; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+
+.btn-secondary { background: #64748b; }
+.btn-secondary:hover { background: #475569; }
+
+.btn-danger { background: #b91c1c; }
+.btn-danger:hover { background: #991b1b; }
+
+.btn-success { background: #15803d; }
+.btn-success:hover { background: #166534; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 18px;
+}
+
+.field label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    color: #475569;
+}
+
+.field.full { grid-column: 1 / -1; }
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+
+#message, #formMessage {
+    margin: 12px 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+#error, .error-message { color: #b91c1c; }
+.success-message { color: #15803d !important; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 14px;
+}
+
+th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.status, .role {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.active { background: #dcfce7; color: #166534; }
+.inactive { background: #fee2e2; color: #991b1b; }
+
+.role {
+    background: #eaf1f8;
+    color: #24588b;
+    border-radius: 4px;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.action-buttons button {
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.empty {
+    padding: 28px;
+    text-align: center;
+    color: #64748b;
+}
+
+.hidden { display: none !important; }
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    color: #1e293b;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    border-radius: 9px;
+}
+
+.modal-content h3 { margin-top: 0; }
+
+.password-help {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 5px;
+}
+
+@media(max-width: 700px) {
+    header { padding: 16px; }
+    nav { padding: 13px 16px; }
+    nav a {
+        display: inline-block;
+        margin: 5px 12px 5px 0;
+    }
+    main { padding: 0 12px; }
+    .panel { overflow-x: auto; padding: 14px; }
+    table { min-width: 850px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .field.full { grid-column: auto; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>LANCASTER COUNTY WEBCAD</h1>
+        <small>COUNTYWIDE DISPATCH SYSTEM</small>
+    </div>
+    <button onclick="logout()">Sign Out</button>
+</header>
+
+<nav>
+    <a href="/dashboard.html">Dashboard</a>
+    <a href="/incidents.html">Incidents</a>
+    <a href="/units.html">Unit Status</a>
+    <a href="/agencies.html">Agency Directory</a>
+    <a href="/personnel.html">Personnel</a>
+</nav>
+
+<main>
+
+    <div class="page-heading">
+        <div>
+            <h2>Personnel Management</h2>
+            <div class="muted" id="agencyName">Loading account information...</div>
+        </div>
+        <button onclick="loadPersonnel()">Refresh</button>
+    </div>
+
+    <!-- CREATE ACCOUNT -->
+    <section class="panel hidden" id="createPanel">
+        <h3>Create New User Account</h3>
+        <div class="muted">
+            Create a login account for a WebCAD user.
+        </div>
+
+        <form id="createForm">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="newDisplayName">Display Name</label>
+                    <input id="newDisplayName" maxlength="80"
+                        placeholder="Full name" required>
+                </div>
+
+                <div class="field">
+                    <label for="newUsername">Username</label>
+                    <input id="newUsername" maxlength="30"
+                        placeholder="Username" autocomplete="off" required>
+                </div>
+
+                <div class="field">
+                    <label for="newPassword">Temporary Password</label>
+                    <input id="newPassword" type="password"
+                        minlength="10" autocomplete="new-password"
+                        placeholder="At least 10 characters" required>
+                    <div class="password-help">
+                        Password must contain at least 10 characters.
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="newRole">Account Role</label>
+                    <select id="newRole" required></select>
+                </div>
+
+                <div class="field full hidden" id="createAgencyField">
+                    <label for="newAgency">Assigned Agency</label>
+                    <select id="newAgency"></select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" id="createButton">Create Account</button>
+                <button type="reset" class="btn-secondary">Clear Form</button>
+            </div>
+
+            <div id="formMessage"></div>
+        </form>
+    </section>
+
+    <!-- PERSONNEL LIST -->
+    <section class="panel">
+        <h3>Personnel Accounts</h3>
+
+        <div class="toolbar" style="margin-top:16px">
+            <input id="search" type="text"
+                placeholder="Search by name or username..."
+                oninput="renderPersonnel()">
+
+            <select id="statusFilter" onchange="renderPersonnel()">
+                <option value="all">All Accounts</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
+            </select>
+        </div>
+
+        <div id="message">Loading personnel...</div>
+        <div id="error"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Username</th>
+                    <th>Agency</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th id="actionsHeader" class="hidden">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="personnelTable">
+                <tr>
+                    <td colspan="6" class="empty">Loading accounts...</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<!-- EDIT ACCOUNT MODAL -->
+<div class="modal hidden" id="editModal">
+    <div class="modal-content">
+        <h3>Edit User Account</h3>
+
+        <form id="editForm">
+            <input type="hidden" id="editUserId">
+
+            <div class="form-grid">
+
+                <div class="field full">
+                    <label for="editDisplayName">Display Name</label>
+                    <input id="editDisplayName" maxlength="80" required>
+                </div>
+
+                <div class="field" id="editRoleField">
+                    <label for="editRole">Account Role</label>
+                    <select id="editRole"></select>
+                </div>
+
+                <div class="field hidden" id="editAgencyField">
+                    <label for="editAgency">Assigned Agency</label>
+                    <select id="editAgency"></select>
+                </div>
+
+                <div class="field full">
+                    <label for="editActive">Account Status</label>
+                    <select id="editActive">
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button type="submit">Save Changes</button>
+                <button type="button" class="btn-secondary"
+                    onclick="closeEdit()">Cancel</button>
+            </div>
+
+            <div id="editMessage"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+let personnel = [];
+let agencies = [];
+let currentUser = null;
+let canManageAccounts = false;
+let isSystemAdmin = false;
+
+const roles = [
+    { value: "member", label: "Member" },
+    { value: "agency_admin", label: "Agency Administrator" },
+    { value: "dispatcher", label: "Dispatcher" },
+    { value: "supervisor", label: "Supervisor" },
+    { value: "system_admin", label: "System Administrator" }
+];
+
+async function api(url, options = {}) {
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    let data = {};
+    try {
+        data = await response.json();
+    } catch {}
+
+    if (response.status === 401) {
+        window.location.href = "/";
+        throw new Error("Please sign in again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.error || data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+function populateRoleSelect(select, allowAllRoles) {
+    select.innerHTML = "";
+
+    const availableRoles = allowAllRoles
+        ? roles
+        : roles.filter(role => role.value === "member");
+
+    availableRoles.forEach(role => {
+        const option = document.createElement("option");
+        option.value = role.value;
+        option.textContent = role.label;
+        select.appendChild(option);
+    });
+}
+
+async function initializePage() {
+    try {
+        const me = await api("/api/me");
+        currentUser = me.user;
+
+        isSystemAdmin = currentUser.role === "system_admin";
+        canManageAccounts =
+            ["system_admin", "agency_admin"].includes(currentUser.role);
+
+        document.getElementById("agencyName").textContent =
+            currentUser.agencyName ||
+            currentUser.agency_name ||
+            (isSystemAdmin ? "Countywide Personnel Management" : "Agency Personnel");
+
+        if (canManageAccounts) {
+            document.getElementById("createPanel").classList.remove("hidden");
+            document.getElementById("actionsHeader").classList.remove("hidden");
+
+            populateRoleSelect(
+                document.getElementById("newRole"),
+                isSystemAdmin
+            );
+
+            populateRoleSelect(
+                document.getElementById("editRole"),
+                isSystemAdmin
+            );
+
+            await loadAgencies();
+
+            if (!isSystemAdmin) {
+                document.getElementById("newRole").value = "member";
+                document.getElementById("newRole").disabled = true;
+            }
+        }
+
+        await loadPersonnel();
+
+    } catch (error) {
+        document.getElementById("error").textContent = error.message;
+    }
+}
+
+async function loadAgencies() {
+    const result = await api("/api/agencies");
+    agencies = result.agencies || [];
+
+    populateAgencySelect(document.getElementById("newAgency"));
+    populateAgencySelect(document.getElementById("editAgency"));
+
+    updateCreateAgencyField();
+    updateEditAgencyField();
+}
+
+function populateAgencySelect(select) {
+    select.innerHTML = '<option value="">Select an agency...</option>';
+
+    agencies.forEach(agency => {
+        const option = document.createElement("option");
+        option.value = agency.id;
+        option.textContent = agency.name;
+        select.appendChild(option);
+    });
+}
+
+function updateCreateAgencyField() {
+    const role = document.getElementById("newRole").value;
+    const field = document.getElementById("createAgencyField");
+    const select = document.getElementById("newAgency");
+
+    const needsAgency =
+        ["member", "agency_admin"].includes(role);
+
+    field.classList.toggle("hidden", !needsAgency);
+    select.required = needsAgency;
+
+    if (!isSystemAdmin && currentUser) {
+        select.value = currentUser.agencyId;
+    }
+}
+
+function updateEditAgencyField() {
+    const role = document.getElementById("editRole").value;
+    const field = document.getElementById("editAgencyField");
+    const select = document.getElementById("editAgency");
+
+    const needsAgency =
+        ["member", "agency_admin"].includes(role);
+
+    field.classList.toggle("hidden", !needsAgency);
+    select.required = needsAgency;
+}
+
+document.getElementById("newRole").addEventListener(
+    "change",
+    updateCreateAgencyField
+);
+
+document.getElementById("editRole").addEventListener(
+    "change",
+    updateEditAgencyField
+);
+
+async function loadPersonnel() {
+    const message = document.getElementById("message");
+    const error = document.getElementById("error");
+    const table = document.getElementById("personnelTable");
+
+    message.textContent = "Loading personnel...";
+    error.textContent = "";
+
+    try {
+        const endpoint = canManageAccounts
+            ? "/api/users"
+            : "/api/agency-personnel";
+
+        const result = await api(endpoint);
+
+        personnel = canManageAccounts
+            ? (result.users || [])
+            : (result.personnel || []);
+
+        message.textContent =
+            personnel.length + " account(s) found";
+
+        renderPersonnel();
+
+    } catch (err) {
+        message.textContent = "";
+        error.textContent = err.message;
+
+        table.innerHTML =
+            '<tr><td colspan="6" class="empty">Unable to load personnel.</td></tr>';
+    }
+}
+
+function renderPersonnel() {
+    const search = document.getElementById("search").value.toLowerCase();
+    const status = document.getElementById("statusFilter").value;
+    const table = document.getElementById("personnelTable");
+
+    const filtered = personnel.filter(person => {
+        const name = (person.display_name || "").toLowerCase();
+        const username = (person.username || "").toLowerCase();
+        const agency = (person.agency_name || "").toLowerCase();
+        const active = person.active === true;
+
+        const matchesSearch =
+            name.includes(search) ||
+            username.includes(search) ||
+            agency.includes(search);
+
+        const matchesStatus =
+            status === "all" ||
+            (status === "active" && active) ||
+            (status === "inactive" && !active);
+
+        return matchesSearch && matchesStatus;
+    });
+
+    if (!filtered.length) {
+        table.innerHTML =
+            '<tr><td colspan="6" class="empty">No personnel found.</td></tr>';
+        return;
+    }
+
+    table.innerHTML = filtered.map(person => {
+        const name = escapeHTML(person.display_name || "Unnamed");
+        const username = escapeHTML(person.username || "");
+        const agency = escapeHTML(person.agency_name || "Countywide");
+        const role = escapeHTML(
+            (person.role || "member").replaceAll("_", " ")
+        );
+
+        const active = person.active === true;
+
+        let actions = "";
+
+        if (canManageAccounts &&
+            Number(person.id) !== Number(currentUser.id)) {
+
+            actions = `
+                <td>
+                    <div class="action-buttons">
+                        <button onclick="openEdit(${Number(person.id)})">
+                            Edit
+                        </button>
+                        <button class="btn-secondary"
+                            onclick="resetPassword(${Number(person.id)})">
+                            Reset Password
+                        </button>
+                    </div>
+                </td>
+            `;
+        } else if (canManageAccounts) {
+            actions = '<td><span class="muted">Your account</span></td>';
+        }
+
+        return `
+            <tr>
+                <td><strong>${name}</strong></td>
+                <td>${username}</td>
+                <td>${agency}</td>
+                <td><span class="role">${role}</span></td>
+                <td>
+                    <span class="status ${active ? "active" : "inactive"}">
+                        ${active ? "Active" : "Inactive"}
+                    </span>
+                </td>
+                ${canManageAccounts ? actions : ""}
+            </tr>
+        `;
+    }).join("");
+}
+
+document.getElementById("createForm").addEventListener(
+    "submit",
+    async function(event) {
+        event.preventDefault();
+
+        const message = document.getElementById("formMessage");
+        const button = document.getElementById("createButton");
+
+        message.textContent = "";
+        message.className = "";
+
+        const username = document.getElementById("newUsername").value.trim();
+        const displayName =
+            document.getElementById("newDisplayName").value.trim();
+        const password = document.getElementById("newPassword").value;
+        const role = document.getElementById("newRole").value;
+        const agencyId = document.getElementById("newAgency").value;
+
+        if (password.length < 10) {
+            message.textContent =
+                "Password must be at least 10 characters.";
+            message.className = "error-message";
+            return;
+        }
+
+        if (
+            ["member", "agency_admin"].includes(role) &&
+            !agencyId
+        ) {
+            message.textContent = "Please select an agency.";
+            message.className = "error-message";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Creating Account...";
+
+        try {
+            await api("/api/users", {
+                method: "POST",
+                body: JSON.stringify({
+                    username,
+                    displayName,
+                    password,
+                    role,
+                    agencyId: agencyId || null
+                })
+            });
+
+            message.textContent = "User account created successfully.";
+            message.className = "success-message";
+
+            document.getElementById("createForm").reset();
+            updateCreateAgencyField();
+
+            await loadPersonnel();
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "error-message";
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Create Account";
+        }
+    }
+);
+
+function openEdit(userId) {
+    const person = personnel.find(
+        item => Number(item.id) === Number(userId)
+    );
+
+    if (!person) return;
+
+    document.getElementById("editUserId").value = person.id;
+    document.getElementById("editDisplayName").value =
+        person.display_name || "";
+
+    document.getElementById("editActive").value =
+        person.active ? "true" : "false";
+
+    document.getElementById("editMessage").textContent = "";
+
+    if (isSystemAdmin) {
+        document.getElementById("editRole").value = person.role;
+        document.getElementById("editAgency").value =
+            person.agency_id || "";
+
+        updateEditAgencyField();
+    } else {
+        document.getElementById("editRole").value = "member";
+    }
+
+    document.getElementById("editModal").classList.remove("hidden");
+}
+
+function closeEdit() {
+    document.getElementById("editModal").classList.add("hidden");
+}
+
+document.getElementById("editForm").addEventListener(
+    "submit",
+    async function(event) {
+        event.preventDefault();
+
+        const userId = document.getElementById("editUserId").value;
+        const message = document.getElementById("editMessage");
+
+        const displayName =
+            document.getElementById("editDisplayName").value.trim();
+
+        const active =
+            document.getElementById("editActive").value === "true";
+
+        const role = isSystemAdmin
+            ? document.getElementById("editRole").value
+            : "member";
+
+        const agencyId = isSystemAdmin
+            ? document.getElementById("editAgency").value
+            : currentUser.agencyId;
+
+        if (
+            ["member", "agency_admin"].includes(role) &&
+            !agencyId
+        ) {
+            message.textContent = "Please select an agency.";
+            message.className = "error-message";
+            return;
+        }
+
+        try {
+            await api("/api/users/" + encodeURIComponent(userId), {
+                method: "PATCH",
+                body: JSON.stringify({
+                    displayName,
+                    active,
+                    role,
+                    agencyId: agencyId || null
+                })
+            });
+
+            closeEdit();
+            await loadPersonnel();
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.className = "error-message";
+        }
+    }
+);
+
+async function resetPassword(userId) {
+    const person = personnel.find(
+        item => Number(item.id) === Number(userId)
+    );
+
+    if (!person) return;
+
+    const newPassword = prompt(
+        "Enter a new temporary password for " +
+        person.username +
+        ". It must be at least 10 characters."
+    );
+
+    if (newPassword === null) return;
+
+    if (newPassword.length < 10) {
+        alert("Password must be at least 10 characters.");
+        return;
+    }
+
+    if (!confirm("Reset this user's password?")) return;
+
+    try {
+        await api(
+            "/api/users/" + encodeURIComponent(userId) + "/reset-password",
+            {
+                method: "POST",
+                body: JSON.stringify({ newPassword })
+            }
+        );
+
+        alert("Password reset successfully.");
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } finally {
+        window.location.href = "/";
+    }
+}
+
+initializePage();
+</script>
+
+</body>
+</html>

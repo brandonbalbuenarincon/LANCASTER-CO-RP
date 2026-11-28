@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Administration | Lancaster County WebCAD</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+header{background:#12345a;color:white;padding:20px 28px}
+header h1{margin:0 0 5px;font-size:23px}
+header p{margin:0;color:#cbd5e1;font-size:13px}
+nav{background:white;padding:13px 28px;border-bottom:1px solid #dbe2ea}
+nav a{color:#1d4ed8;text-decoration:none;margin-right:20px;font-weight:bold;font-size:14px}
+main{max-width:1200px;margin:28px auto;padding:0 20px}
+.panel{background:white;border:1px solid #dbe2ea;border-radius:8px;padding:20px;margin:18px 0}
+h2{margin-top:0;color:#12345a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:18px}
+.stat strong{display:block;font-size:30px;color:#12345a;margin-bottom:5px}
+.muted{font-size:13px;color:#64748b}
+button{background:#1d4ed8;color:white;border:0;padding:10px 15px;border-radius:5px;cursor:pointer}
+button.secondary{background:#475569}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc}
+.status{padding:5px 9px;border-radius:12px;background:#dcfce7;color:#166534;font-size:12px}
+#notice{padding:12px;background:#eff6ff;border-radius:6px;margin-top:12px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
+a{color:#1d4ed8}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>LANCASTER COUNTY WEBCAD</h1>
+<p>System Administration Portal</p>
+</header>
+
+<nav>
+<a href="/dashboard.html">Dashboard</a>
+<a href="/incidents.html">Incidents</a>
+<a href="/units.html">Unit Status</a>
+<a href="/agencies.html">Agency Directory</a>
+</nav>
+
+<main>
+
+<h2>System Administration</h2>
+<div class="muted">System overview and administrative access.</div>
+
+<div class="panel">
+<h2>System Overview</h2>
+
+<div class="grid">
+
+<div class="stat">
+<strong id="agencyCount">—</strong>
+<span class="muted">Active agencies</span>
+</div>
+
+<div class="stat">
+<strong id="unitCount">—</strong>
+<span class="muted">Registered units</span>
+</div>
+
+<div class="stat">
+<strong id="incidentCount">—</strong>
+<span class="muted">Incidents</span>
+</div>
+
+<div class="stat">
+<strong id="systemStatus">Online</strong>
+<span class="muted">Application status</span>
+</div>
+
+</div>
+
+<div id="notice">Loading system information...</div>
+</div>
+
+<div class="panel">
+<h2>Administrative Sections</h2>
+
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Description</th>
+<th>Access</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td>Agency Directory</td>
+<td>View registered county agencies.</td>
+<td><a href="/agencies.html">Open</a></td>
+</tr>
+
+<tr>
+<td>Unit Management</td>
+<td>View and manage registered apparatus and units.</td>
+<td><a href="/units.html">Open</a></td>
+</tr>
+
+<tr>
+<td>Incident Management</td>
+<td>Review incidents and incident statuses.</td>
+<td><a href="/incidents.html">Open</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="panel">
+<h2>System Information</h2>
+
+<p><strong>Application:</strong> Lancaster County WebCAD</p>
+<p><strong>Environment:</strong> Simulation</p>
+<p><strong>Database:</strong> PostgreSQL</p>
+<p><strong>Connection:</strong> <span class="status">Application Online</span></p>
+
+<p class="muted">
+This is a simulation system and is not connected to public-safety networks.
+</p>
+
+<button class="secondary" onclick="loadDashboard()">
+Refresh Information
+</button>
+</div>
+
+</main>
+
+<footer>
+Lancaster County WebCAD · System Administration
+</footer>
+
+<script>
+
+async function getData(url){
+
+const response=await fetch(url,{
+credentials:"same-origin"
+});
+
+if(response.status===401){
+window.location.href="/";
+throw new Error("Please sign in.");
+}
+
+if(!response.ok){
+throw new Error("Request failed: "+url);
+}
+
+return response.json();
+
+}
+
+async function loadDashboard(){
+
+const notice=document.getElementById("notice");
+
+notice.textContent="Loading system information...";
+
+try{
+
+const [agencyData,unitData,incidentData]=await Promise.all([
+
+getData("/api/agencies"),
+
+getData("/api/units"),
+
+getData("/api/incidents")
+
+]);
+
+const agencies=agencyData.agencies || agencyData;
+const units=unitData.units || unitData;
+const incidents=incidentData.incidents || incidentData;
+
+if(!Array.isArray(agencies) ||
+!Array.isArray(units) ||
+!Array.isArray(incidents)){
+
+throw new Error("Unexpected API response format.");
+
+}
+
+document.getElementById("agencyCount").textContent=agencies.length;
+
+document.getElementById("unitCount").textContent=units.length;
+
+document.getElementById("incidentCount").textContent=incidents.length;
+
+notice.textContent="System information loaded successfully.";
+
+}catch(error){
+
+notice.textContent="Unable to load information: "+error.message;
+
+}
+
+}
+
+async function checkAccess(){
+
+try{
+
+const response=await fetch("/api/me",{
+credentials:"same-origin"
+});
+
+if(response.status===401){
+window.location.href="/";
+return;
+}
+
+if(!response.ok){
+throw new Error("Unable to verify account.");
+}
+
+const data=await response.json();
+const user=data.user || data;
+
+if(user.role!=="system_admin"){
+
+document.querySelector("main").innerHTML=`
+<h2>Access Denied</h2>
+<p>This page is restricted to system administrators.</p>
+<p><a href="/dashboard.html">Return to Dashboard</a></p>
+`;
+
+return;
+
+}
+
+loadDashboard();
+
+}catch(error){
+
+document.getElementById("notice").textContent=error.message;
+
+}
+
+}
+
+checkAccess();
+
+</script>
+
+</body>
+</html>
