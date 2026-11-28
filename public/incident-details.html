@@ -440,6 +440,7 @@ pre{
 <select id="statusSelect">
 <option value="Pending">Pending</option>
 <option value="Working">Working</option>
+<option value="En Route">En Route</option>
 <option value="On Scene">On Scene</option>
 <option value="Transporting">Transporting</option>
 <option value="Closed">Closed</option>
@@ -504,6 +505,9 @@ You have permission to view dispatch notes but cannot add new notes.
 </section>
 </main>
 
+<!-- Socket.IO client for live incident updates -->
+<script src="/socket.io/socket.io.js"></script>
+
 <script>
 const params = new URLSearchParams(window.location.search);
 const incidentId = params.get("id");
@@ -516,6 +520,19 @@ let canAddNotes = false;
 let availableNatures = [];
 
 const $ = id => document.getElementById(id);
+
+/* LIVE INCIDENT UPDATES */
+
+const socket = io();
+
+socket.on("incident-updated", data => {
+    if (
+        data &&
+        Number(data.id) === Number(incidentId)
+    ) {
+        loadIncident();
+    }
+});
 
 /* THEME */
 
