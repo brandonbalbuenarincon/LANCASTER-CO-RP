@@ -243,6 +243,119 @@ pre{
     line-height:1.5;
 }
 
+/* RECOMMENDED UNITS */
+
+.recommendation-group{
+    border:1px solid #dce3eb;
+    border-radius:8px;
+    margin:13px 0;
+    overflow:hidden;
+}
+
+.recommendation-heading{
+    background:#edf4fb;
+    padding:12px 14px;
+    border-bottom:1px solid #dce3eb;
+}
+
+.recommendation-heading strong{
+    display:block;
+    color:#173e65;
+    font-size:14px;
+}
+
+.recommendation-heading small{
+    display:block;
+    margin-top:4px;
+    color:#64748b;
+    font-size:11px;
+}
+
+.recommendation-type{
+    display:inline-block;
+    padding:4px 8px;
+    border-radius:4px;
+    font-size:10px;
+    font-weight:bold;
+    text-transform:uppercase;
+    margin-bottom:7px;
+}
+
+.primary-type{
+    background:#dbeafe;
+    color:#1e40af;
+}
+
+.backup-type{
+    background:#fef3c7;
+    color:#92400e;
+}
+
+.recommendation-unit{
+    padding:13px 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    border-bottom:1px solid #e5eaf0;
+    flex-wrap:wrap;
+}
+
+.recommendation-unit:last-child{
+    border-bottom:0;
+}
+
+.recommendation-unit-info{
+    flex:1;
+    min-width:180px;
+}
+
+.recommendation-unit-info strong{
+    display:block;
+    margin-bottom:5px;
+}
+
+.recommendation-unit-info small{
+    color:#64748b;
+    display:block;
+    line-height:1.5;
+}
+
+.recommendation-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.recommendation-actions button{
+    padding:9px 12px;
+}
+
+.already-assigned{
+    color:#15803d;
+    font-size:12px;
+    font-weight:bold;
+}
+
+.recommendation-message{
+    padding:12px;
+    border-radius:6px;
+    background:#f1f5f9;
+    color:#475569;
+    font-size:13px;
+    line-height:1.5;
+}
+
+.recommendation-error{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.recommendation-success{
+    background:#dcfce7;
+    color:#166534;
+}
+
 /* NIGHT MODE */
 
 .night-mode body{
@@ -277,7 +390,6 @@ pre{
 }
 
 .night-mode .field div{color:#d6e0eb}
-
 .night-mode .muted{color:#9aaabd}
 
 .night-mode select,
@@ -312,15 +424,10 @@ pre{
 
 .night-mode .unit strong{color:#e0eaf5}
 
-.night-mode .history{
-    border-left-color:#5795ce;
-}
-
+.night-mode .history{border-left-color:#5795ce}
 .night-mode .history small{color:#9aaabd}
 
-.night-mode .note-form{
-    border-top-color:#354657;
-}
+.night-mode .note-form{border-top-color:#354657}
 
 .night-mode .note-card{
     background:#172330;
@@ -350,15 +457,59 @@ pre{
     background:#3275ad;
 }
 
-.night-mode button.danger{
-    background:#9e302a;
-}
-
-.night-mode button.danger:hover{
-    background:#bd4038;
-}
-
+.night-mode button.danger{background:#9e302a}
+.night-mode button.danger:hover{background:#bd4038}
 .night-mode button:disabled{opacity:.5}
+
+.night-mode .recommendation-group{
+    border-color:#354657;
+}
+
+.night-mode .recommendation-heading{
+    background:#203449;
+    border-bottom-color:#354657;
+}
+
+.night-mode .recommendation-heading strong{
+    color:#d9e9fa;
+}
+
+.night-mode .recommendation-heading small{
+    color:#9aaabd;
+}
+
+.night-mode .recommendation-unit{
+    border-bottom-color:#354657;
+}
+
+.night-mode .recommendation-unit-info small{
+    color:#9aaabd;
+}
+
+.night-mode .primary-type{
+    background:#263f5a;
+    color:#a6d1ff;
+}
+
+.night-mode .backup-type{
+    background:#493d25;
+    color:#fbd38d;
+}
+
+.night-mode .recommendation-message{
+    background:#203040;
+    color:#c3d1df;
+}
+
+.night-mode .recommendation-error{
+    background:#492727;
+    color:#ffb2b2;
+}
+
+.night-mode .recommendation-success{
+    background:#183c30;
+    color:#8ee0ad;
+}
 
 @media(max-width:600px){
     header,nav{padding:16px}
@@ -370,6 +521,8 @@ pre{
     .note-meta{display:block}
     .note-meta small{display:block;margin-top:5px}
     #themeButton{padding:8px;font-size:12px}
+    .recommendation-unit{align-items:flex-start}
+    .recommendation-actions{width:100%}
 }
 </style>
 </head>
@@ -485,6 +638,23 @@ You have permission to view dispatch notes but cannot add new notes.
 </p>
 </section>
 
+<!-- RECOMMENDED UNITS -->
+
+<section class="panel" id="recommendationsPanel">
+<h2>Recommended Units</h2>
+
+<p class="muted">
+Units assigned to the response box containing this incident location.
+Primary and backup recommendations are shown separately.
+</p>
+
+<div id="recommendations">
+<div class="recommendation-message">
+Checking matched response boxes...
+</div>
+</div>
+</section>
+
 <section class="panel">
 <h2>Currently Assigned Units</h2>
 <div id="assignedUnits">Loading assigned units...</div>
@@ -505,7 +675,6 @@ You have permission to view dispatch notes but cannot add new notes.
 </section>
 </main>
 
-<!-- Socket.IO client for live incident updates -->
 <script src="/socket.io/socket.io.js"></script>
 
 <script>
@@ -518,6 +687,7 @@ let canAssign = false;
 let canEditDetails = false;
 let canAddNotes = false;
 let availableNatures = [];
+let recommendationData = [];
 
 const $ = id => document.getElementById(id);
 
@@ -526,10 +696,7 @@ const $ = id => document.getElementById(id);
 const socket = io();
 
 socket.on("incident-updated", data => {
-    if (
-        data &&
-        Number(data.id) === Number(incidentId)
-    ) {
+    if (data && Number(data.id) === Number(incidentId)) {
         loadIncident();
     }
 });
@@ -537,17 +704,22 @@ socket.on("incident-updated", data => {
 /* THEME */
 
 function applyTheme(){
-    const isNight = document.documentElement.classList.contains("night-mode");
+    const isNight =
+        document.documentElement.classList.contains("night-mode");
 
     $("themeButton").textContent =
         isNight ? "☀️ Day Mode" : "🌙 Night Mode";
 }
 
 $("themeButton").addEventListener("click", () => {
-    const isNight = document.documentElement.classList.toggle("night-mode");
+    const isNight =
+        document.documentElement.classList.toggle("night-mode");
 
     try {
-        localStorage.setItem("webcad-theme", isNight ? "night" : "day");
+        localStorage.setItem(
+            "webcad-theme",
+            isNight ? "night" : "day"
+        );
     } catch(error){}
 
     applyTheme();
@@ -555,40 +727,79 @@ $("themeButton").addEventListener("click", () => {
 
 applyTheme();
 
+/* GENERAL HELPERS */
+
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
     })[char]);
 }
 
 function showMessage(message, type="success") {
     const box = $("message");
-    box.className = "message " + (type === "error" ? "error" : "success");
+
+    box.className =
+        "message " + (type === "error" ? "error" : "success");
+
     box.textContent = message;
     box.style.display = "block";
+
     window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function field(label, value) {
-    return `<div class="field"><label>${escapeHtml(label)}</label><div>${escapeHtml(value || "Not provided")}</div></div>`;
+    return `
+        <div class="field">
+            <label>${escapeHtml(label)}</label>
+            <div>${escapeHtml(value || "Not provided")}</div>
+        </div>
+    `;
 }
 
 async function api(url, options={}) {
     const response = await fetch(url, {
         credentials:"same-origin",
-        headers:{"Content-Type":"application/json",...(options.headers || {})},
-        ...options
+        ...options,
+        headers:{
+            "Content-Type":"application/json",
+            ...(options.headers || {})
+        }
     });
 
     let data = {};
-    try { data = await response.json(); } catch {}
+
+    try {
+        data = await response.json();
+    } catch {}
 
     if (!response.ok) {
-        throw new Error(data.error || data.message || `Request failed (${response.status})`);
+        throw new Error(
+            data.error ||
+            data.message ||
+            `Request failed (${response.status})`
+        );
     }
 
     return data;
 }
+
+function arrayFrom(data, keys) {
+    if (Array.isArray(data)) return data;
+
+    for (const key of keys) {
+        if (Array.isArray(data?.[key])) {
+            return data[key];
+        }
+    }
+
+    return [];
+}
+
+/* INCIDENT TYPE AND NATURES */
 
 function getIncidentType() {
     const text = String(incidentData?.details || "");
@@ -617,8 +828,17 @@ function getNaturesForType(setup) {
         return natures.EMS || [];
     }
 
-    if (type === "FIRE / EMS" || type === "FIRE/EMS" || type === "RESCUE") {
-        return [...new Set([...(natures.FIRE || []), ...(natures.EMS || [])])].sort();
+    if (
+        type === "FIRE / EMS" ||
+        type === "FIRE/EMS" ||
+        type === "RESCUE"
+    ) {
+        return [
+            ...new Set([
+                ...(natures.FIRE || []),
+                ...(natures.EMS || [])
+            ])
+        ].sort();
     }
 
     return [];
@@ -626,29 +846,39 @@ function getNaturesForType(setup) {
 
 async function loadNatureOptions() {
     const setup = await api("/api/incident-setup");
+
     availableNatures = getNaturesForType(setup);
 
     const currentNature = incidentData.nature || "";
 
-    if (currentNature && !availableNatures.includes(currentNature)) {
+    if (
+        currentNature &&
+        !availableNatures.includes(currentNature)
+    ) {
         availableNatures.unshift(currentNature);
     }
 
     renderNatureOptions(currentNature);
-    $("priorityEdit").value = incidentData.priority || "P-3";
+
+    $("priorityEdit").value =
+        incidentData.priority || "P-3";
 }
 
 function renderNatureOptions(selectedValue="") {
-    const search = $("natureSearch").value.trim().toLowerCase();
+    const search =
+        $("natureSearch").value.trim().toLowerCase();
 
     const filtered = availableNatures.filter(nature =>
         nature.toLowerCase().includes(search)
     );
 
     $("natureEdit").innerHTML = filtered.length
-        ? filtered.map(nature =>
-            `<option value="${escapeHtml(nature)}" ${nature === selectedValue ? "selected" : ""}>${escapeHtml(nature)}</option>`
-          ).join("")
+        ? filtered.map(nature => `
+            <option
+                value="${escapeHtml(nature)}"
+                ${nature === selectedValue ? "selected" : ""}
+            >${escapeHtml(nature)}</option>
+        `).join("")
         : '<option value="">No matching call natures</option>';
 
     if (!filtered.includes(selectedValue) && filtered.length) {
@@ -656,30 +886,58 @@ function renderNatureOptions(selectedValue="") {
     }
 }
 
-// LOAD INCIDENT
+/* LOAD INCIDENT */
 
 async function loadIncident() {
     if (!incidentId) {
-        showMessage("No incident ID was provided in the page URL.","error");
+        showMessage(
+            "No incident ID was provided in the page URL.",
+            "error"
+        );
         return;
     }
 
     try {
-        const data = await api(`/api/incidents/${encodeURIComponent(incidentId)}`);
+        const data = await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}`
+        );
+
         incidentData = data.incident;
 
         const permissions = data.permissions || {};
+
         canAssign = permissions.canAssignUnits === true;
         canEditDetails = permissions.canEditDetails === true;
-        canAddNotes = permissions.canAddNotes === true || canEditDetails;
+        canAddNotes =
+            permissions.canAddNotes === true ||
+            canEditDetails;
 
         $("incidentInfo").innerHTML =
             field("Incident Number", incidentData.incident_number) +
             field("Nature", incidentData.nature) +
             field("Priority", incidentData.priority) +
-            `<div class="field"><label>Status</label><div><span class="status">${escapeHtml(incidentData.status)}</span></div></div>` +
-            field("Date Received", incidentData.created_at ? new Date(incidentData.created_at).toLocaleString() : "") +
-            field("Last Updated", incidentData.updated_at ? new Date(incidentData.updated_at).toLocaleString() : "");
+            `
+            <div class="field">
+                <label>Status</label>
+                <div>
+                    <span class="status">
+                        ${escapeHtml(incidentData.status)}
+                    </span>
+                </div>
+            </div>
+            ` +
+            field(
+                "Date Received",
+                incidentData.created_at
+                    ? new Date(incidentData.created_at).toLocaleString()
+                    : ""
+            ) +
+            field(
+                "Last Updated",
+                incidentData.updated_at
+                    ? new Date(incidentData.updated_at).toLocaleString()
+                    : ""
+            );
 
         $("locationInfo").innerHTML =
             field("Location", incidentData.location) +
@@ -689,15 +947,22 @@ async function loadIncident() {
             field("Caller Name", incidentData.caller_name) +
             field("Callback Number", incidentData.caller_phone);
 
-        $("initialInfo").textContent = incidentData.details || "No additional information.";
+        $("initialInfo").textContent =
+            incidentData.details || "No additional information.";
 
         if (canEditDetails) {
             $("detailsEditPanel").style.display = "block";
+
             try {
                 await loadNatureOptions();
             } catch (error) {
-                $("natureEdit").innerHTML = '<option value="">Unable to load call natures</option>';
-                showMessage("Could not load call natures: " + error.message,"error");
+                $("natureEdit").innerHTML =
+                    '<option value="">Unable to load call natures</option>';
+
+                showMessage(
+                    "Could not load call natures: " + error.message,
+                    "error"
+                );
             }
         }
 
@@ -714,67 +979,87 @@ async function loadIncident() {
 
         renderNotes(data.notes || []);
 
+        renderUnits(data.units || []);
+
+        renderHistory(data.history || []);
+
         if (canAssign) {
             $("assignPanel").style.display = "block";
             await loadUnits();
         }
 
-        renderUnits(data.units || []);
-        renderHistory(data.history || []);
+        await loadRecommendations(data.units || []);
 
     } catch (error) {
         showMessage(error.message,"error");
-        $("incidentInfo").textContent = "Unable to load incident.";
+        $("incidentInfo").textContent =
+            "Unable to load incident.";
     }
 }
 
-// RENDER DISPATCH NOTES
+/* DISPATCH NOTES */
 
 function renderNotes(items) {
     const container = $("notes");
 
     if (!items.length) {
-        container.innerHTML = '<p class="muted">No additional caller or dispatch notes have been entered.</p>';
+        container.innerHTML =
+            '<p class="muted">No additional caller or dispatch notes have been entered.</p>';
         return;
     }
 
     container.innerHTML = items.map(item => `
         <div class="note-card">
             <div class="note-meta">
-                <strong>${escapeHtml(item.user_name || "Former User")}</strong>
-                <small>${item.created_at ? new Date(item.created_at).toLocaleString() : ""}</small>
+                <strong>
+                    ${escapeHtml(item.user_name || "Former User")}
+                </strong>
+                <small>
+                    ${item.created_at
+                        ? new Date(item.created_at).toLocaleString()
+                        : ""}
+                </small>
             </div>
             <div class="note-text">${escapeHtml(item.note)}</div>
         </div>
     `).join("");
 }
 
-// SAVE A NEW DISPATCH NOTE
-
 async function addNote() {
     const note = $("noteInput").value.trim();
 
     if (!note) {
-        showMessage("Enter a dispatch note before saving.","error");
+        showMessage(
+            "Enter a dispatch note before saving.",
+            "error"
+        );
         return;
     }
 
     if (note.length > 2000) {
-        showMessage("Dispatch notes cannot exceed 2,000 characters.","error");
+        showMessage(
+            "Dispatch notes cannot exceed 2,000 characters.",
+            "error"
+        );
         return;
     }
 
     const button = $("saveNote");
+
     button.disabled = true;
     button.textContent = "Saving...";
 
     try {
-        await api(`/api/incidents/${encodeURIComponent(incidentId)}/notes`, {
-            method:"POST",
-            body:JSON.stringify({note})
-        });
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/notes`,
+            {
+                method:"POST",
+                body:JSON.stringify({note})
+            }
+        );
 
         $("noteInput").value = "";
+
         showMessage("Dispatch note added successfully.");
 
         await loadIncident();
@@ -787,34 +1072,51 @@ async function addNote() {
     }
 }
 
-// RENDER ASSIGNED UNITS
+/* ASSIGNED UNITS */
 
 function renderUnits(units) {
     const container = $("assignedUnits");
 
     if (!units.length) {
-        container.innerHTML = '<p class="muted">No units assigned.</p>';
+        container.innerHTML =
+            '<p class="muted">No units assigned.</p>';
         return;
     }
 
     container.innerHTML = units.map(unit => `
         <div class="unit">
             <div>
-                <strong>${escapeHtml(unit.agency_name)} — ${escapeHtml(unit.unit_number)}</strong>
-                <span class="muted">${escapeHtml(unit.unit_type)} | ${escapeHtml(unit.status)}${unit.destination ? " | " + escapeHtml(unit.destination) : ""}</span>
+                <strong>
+                    ${escapeHtml(unit.agency_name)} —
+                    ${escapeHtml(unit.unit_number)}
+                </strong>
+                <span class="muted">
+                    ${escapeHtml(unit.unit_type)} |
+                    ${escapeHtml(unit.status)}
+                    ${unit.destination
+                        ? " | " + escapeHtml(unit.destination)
+                        : ""}
+                </span>
             </div>
-            ${canAssign ? `<button class="danger" onclick="clearUnit(${Number(unit.id)})">Clear Unit</button>` : ""}
+
+            ${canAssign
+                ? `<button class="danger"
+                    onclick="clearUnit(${Number(unit.id)})">
+                    Clear Unit
+                   </button>`
+                : ""}
         </div>
     `).join("");
 }
 
-// RENDER INCIDENT HISTORY
+/* INCIDENT HISTORY */
 
 function renderHistory(items) {
     const container = $("history");
 
     if (!items.length) {
-        container.innerHTML = '<p class="muted">No activity recorded.</p>';
+        container.innerHTML =
+            '<p class="muted">No activity recorded.</p>';
         return;
     }
 
@@ -822,20 +1124,391 @@ function renderHistory(items) {
         <div class="history">
             <strong>${escapeHtml(item.action)}</strong>
             <div>${escapeHtml(item.details)}</div>
-            <small>${item.created_at ? new Date(item.created_at).toLocaleString() : ""} | ${escapeHtml(item.user_name || "System")}</small>
+            <small>
+                ${item.created_at
+                    ? new Date(item.created_at).toLocaleString()
+                    : ""}
+                |
+                ${escapeHtml(item.user_name || "System")}
+            </small>
         </div>
     `).join("");
 }
 
-// LOAD AVAILABLE UNITS
+/* RECOMMENDED UNITS */
+
+/*
+  Supports response objects containing:
+  - recommendations: [...]
+  - responseBoxes: [...]
+  - matchedResponseBoxes: [...]
+  - boxes: [...]
+
+  Each recommendation may contain a units array,
+  or may itself represent an individual recommended unit.
+*/
+
+function normalizeRecommendations(data) {
+    const groups = arrayFrom(data, [
+        "recommendations",
+        "responseBoxes",
+        "matchedResponseBoxes",
+        "boxes"
+    ]);
+
+    const result = [];
+
+    for (const group of groups) {
+        const boxName =
+            group.box_name ||
+            group.response_box_name ||
+            group.name ||
+            group.responseBox?.name ||
+            "Matched Response Box";
+
+        const units = arrayFrom(group, [
+            "units",
+            "recommendedUnits",
+            "recommended_units"
+        ]);
+
+        if (units.length) {
+            for (const unit of units) {
+                result.push({
+                    ...unit,
+                    boxName:
+                        unit.box_name ||
+                        unit.response_box_name ||
+                        boxName,
+                    assignmentType:
+                        unit.assignment_type ||
+                        unit.assignmentType ||
+                        unit.recommendation_type ||
+                        "primary"
+                });
+            }
+        } else {
+            result.push({
+                ...group,
+                boxName,
+                assignmentType:
+                    group.assignment_type ||
+                    group.assignmentType ||
+                    group.recommendation_type ||
+                    "primary"
+            });
+        }
+    }
+
+    // Also support a flat list of recommended units.
+    if (!groups.length) {
+        const flat = arrayFrom(data, [
+            "units",
+            "recommendedUnits",
+            "recommended_units"
+        ]);
+
+        for (const unit of flat) {
+            result.push({
+                ...unit,
+                boxName:
+                    unit.box_name ||
+                    unit.response_box_name ||
+                    "Matched Response Box",
+                assignmentType:
+                    unit.assignment_type ||
+                    unit.assignmentType ||
+                    "primary"
+            });
+        }
+    }
+
+    return result;
+}
+
+function recommendationUnitId(unit) {
+    return Number(
+        unit.unit_id ??
+        unit.unitId ??
+        unit.id ??
+        unit.unit?.id ??
+        0
+    );
+}
+
+function recommendationUnitNumber(unit) {
+    return (
+        unit.unit_number ||
+        unit.unitNumber ||
+        unit.unit?.unit_number ||
+        "Unit"
+    );
+}
+
+function recommendationUnitType(unit) {
+    return (
+        unit.unit_type ||
+        unit.unitType ||
+        unit.unit?.unit_type ||
+        "Unit"
+    );
+}
+
+function recommendationAgency(unit) {
+    return (
+        unit.agency_name ||
+        unit.agencyName ||
+        unit.unit?.agency_name ||
+        ""
+    );
+}
+
+function recommendationStatus(unit) {
+    return (
+        unit.status ||
+        unit.unit_status ||
+        unit.unit?.status ||
+        "Unknown status"
+    );
+}
+
+function recommendationType(unit) {
+    const type = String(
+        unit.assignmentType ||
+        unit.assignment_type ||
+        "primary"
+    ).toLowerCase();
+
+    return type === "backup" ? "backup" : "primary";
+}
+
+function renderRecommendations(assignedUnits) {
+    const container = $("recommendations");
+
+    const assignedIds = new Set(
+        assignedUnits.map(unit => Number(unit.id))
+    );
+
+    if (!recommendationData.length) {
+        container.innerHTML = `
+            <div class="recommendation-message">
+                No recommended units were returned for this incident.
+                Check that the incident matched an active response box
+                and that units have been assigned to that box.
+            </div>
+        `;
+        return;
+    }
+
+    const groups = new Map();
+
+    recommendationData.forEach(unit => {
+        const boxName =
+            unit.boxName || "Matched Response Box";
+
+        if (!groups.has(boxName)) {
+            groups.set(boxName, {
+                primary:[],
+                backup:[]
+            });
+        }
+
+        groups.get(boxName)[recommendationType(unit)].push(unit);
+    });
+
+    container.innerHTML = "";
+
+    for (const [boxName, types] of groups.entries()) {
+        const group = document.createElement("div");
+
+        group.className = "recommendation-group";
+
+        const heading = document.createElement("div");
+
+        heading.className = "recommendation-heading";
+
+        heading.innerHTML = `
+            <strong>${escapeHtml(boxName)}</strong>
+            <small>Units recommended by this response box</small>
+        `;
+
+        group.appendChild(heading);
+
+        for (const type of ["primary", "backup"]) {
+            const units = types[type];
+
+            if (!units.length) continue;
+
+            units.forEach(unit => {
+                const unitId = recommendationUnitId(unit);
+
+                const row = document.createElement("div");
+
+                row.className = "recommendation-unit";
+
+                const info = document.createElement("div");
+
+                info.className = "recommendation-unit-info";
+
+                const typeBadge = document.createElement("span");
+
+                typeBadge.className =
+                    "recommendation-type " +
+                    (type === "primary"
+                        ? "primary-type"
+                        : "backup-type");
+
+                typeBadge.textContent =
+                    type === "primary"
+                        ? "Primary recommendation"
+                        : "Backup recommendation";
+
+                const title = document.createElement("strong");
+
+                title.textContent =
+                    (recommendationAgency(unit)
+                        ? recommendationAgency(unit) + " — "
+                        : "") +
+                    recommendationUnitNumber(unit);
+
+                const details = document.createElement("small");
+
+                details.textContent =
+                    recommendationUnitType(unit) +
+                    " · " +
+                    recommendationStatus(unit);
+
+                info.appendChild(typeBadge);
+                info.appendChild(title);
+                info.appendChild(details);
+
+                const actions = document.createElement("div");
+
+                actions.className = "recommendation-actions";
+
+                if (unitId && assignedIds.has(unitId)) {
+                    const assigned = document.createElement("span");
+
+                    assigned.className = "already-assigned";
+                    assigned.textContent = "Already assigned";
+
+                    actions.appendChild(assigned);
+
+                } else if (canAssign && unitId) {
+                    const button = document.createElement("button");
+
+                    button.textContent = "Assign Unit";
+
+                    button.addEventListener("click", () => {
+                        assignRecommendedUnit(unitId, button);
+                    });
+
+                    actions.appendChild(button);
+
+                } else if (!canAssign) {
+                    const permission = document.createElement("span");
+
+                    permission.className = "muted";
+                    permission.textContent = "View only";
+
+                    actions.appendChild(permission);
+
+                } else {
+                    const unavailable = document.createElement("span");
+
+                    unavailable.className = "muted";
+                    unavailable.textContent = "Unit ID unavailable";
+
+                    actions.appendChild(unavailable);
+                }
+
+                row.appendChild(info);
+                row.appendChild(actions);
+
+                group.appendChild(row);
+            });
+        }
+
+        container.appendChild(group);
+    }
+}
+
+async function loadRecommendations(assignedUnits = []) {
+    const container = $("recommendations");
+
+    container.innerHTML = `
+        <div class="recommendation-message">
+            Loading recommended units...
+        </div>
+    `;
+
+    try {
+        const data = await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/recommendations`
+        );
+
+        recommendationData = normalizeRecommendations(data);
+
+        renderRecommendations(assignedUnits);
+
+    } catch (error) {
+        recommendationData = [];
+
+        container.innerHTML = `
+            <div class="recommendation-message recommendation-error">
+                Could not load recommended units:
+                ${escapeHtml(error.message)}
+            </div>
+        `;
+    }
+}
+
+async function assignRecommendedUnit(unitId, button) {
+    if (!canAssign) {
+        showMessage(
+            "You do not have permission to assign units.",
+            "error"
+        );
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Assigning...";
+
+    try {
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/units`,
+            {
+                method:"POST",
+                body:JSON.stringify({
+                    unitId:Number(unitId)
+                })
+            }
+        );
+
+        showMessage("Recommended unit assigned successfully.");
+
+        await loadIncident();
+
+    } catch (error) {
+        showMessage(error.message,"error");
+
+        button.disabled = false;
+        button.textContent = "Assign Unit";
+    }
+}
+
+/* LOAD AVAILABLE UNITS */
 
 async function loadUnits() {
     try {
         const data = await api("/api/units");
+
         unitData = data.units || [];
 
-        const select = $("unitSelect");
-        const assignedData = await api(`/api/incidents/${encodeURIComponent(incidentId)}`);
+        const assignedData = await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}`
+        );
 
         const assignedIds = new Set(
             (assignedData.units || []).map(unit => Number(unit.id))
@@ -847,24 +1520,36 @@ async function loadUnits() {
             unit.status !== "No Response"
         );
 
-        select.innerHTML = '<option value="">Select a unit...</option>' +
+        const select = $("unitSelect");
+
+        select.innerHTML =
+            '<option value="">Select a unit...</option>' +
             available.map(unit => `
                 <option value="${Number(unit.id)}">
-                    ${escapeHtml(unit.agency_name)} — ${escapeHtml(unit.unit_number)} (${escapeHtml(unit.unit_type)}) — ${escapeHtml(unit.status)}
+                    ${escapeHtml(unit.agency_name)} —
+                    ${escapeHtml(unit.unit_number)}
+                    (${escapeHtml(unit.unit_type)}) —
+                    ${escapeHtml(unit.status)}
                 </option>
             `).join("");
 
         if (!available.length) {
-            select.innerHTML = '<option value="">No available units found</option>';
+            select.innerHTML =
+                '<option value="">No available units found</option>';
         }
 
     } catch (error) {
-        $("unitSelect").innerHTML = '<option value="">Unable to load units</option>';
-        showMessage("Could not load units: " + error.message,"error");
+        $("unitSelect").innerHTML =
+            '<option value="">Unable to load units</option>';
+
+        showMessage(
+            "Could not load units: " + error.message,
+            "error"
+        );
     }
 }
 
-// ASSIGN UNIT
+/* ASSIGN UNIT */
 
 async function assignUnit() {
     const unitId = $("unitSelect").value;
@@ -877,12 +1562,18 @@ async function assignUnit() {
     $("assignButton").disabled = true;
 
     try {
-        await api(`/api/incidents/${encodeURIComponent(incidentId)}/units`, {
-            method:"POST",
-            body:JSON.stringify({unitId:Number(unitId)})
-        });
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/units`,
+            {
+                method:"POST",
+                body:JSON.stringify({
+                    unitId:Number(unitId)
+                })
+            }
+        );
 
         showMessage("Unit assigned successfully.");
+
         await loadIncident();
 
     } catch (error) {
@@ -892,17 +1583,21 @@ async function assignUnit() {
     }
 }
 
-// CLEAR UNIT
+/* CLEAR UNIT */
 
 async function clearUnit(unitId) {
     if (!confirm("Clear this unit from the incident?")) return;
 
     try {
-        await api(`/api/incidents/${encodeURIComponent(incidentId)}/units/${unitId}`, {
-            method:"DELETE"
-        });
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/units/${unitId}`,
+            {
+                method:"DELETE"
+            }
+        );
 
         showMessage("Unit cleared successfully.");
+
         await loadIncident();
 
     } catch (error) {
@@ -910,19 +1605,24 @@ async function clearUnit(unitId) {
     }
 }
 
-// UPDATE INCIDENT STATUS
+/* UPDATE INCIDENT STATUS */
 
 async function updateStatus() {
     const status = $("statusSelect").value;
+
     $("saveStatus").disabled = true;
 
     try {
-        await api(`/api/incidents/${encodeURIComponent(incidentId)}/status`, {
-            method:"PATCH",
-            body:JSON.stringify({status})
-        });
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/status`,
+            {
+                method:"PATCH",
+                body:JSON.stringify({status})
+            }
+        );
 
         showMessage("Incident status updated.");
+
         await loadIncident();
 
     } catch (error) {
@@ -932,7 +1632,7 @@ async function updateStatus() {
     }
 }
 
-// UPDATE INCIDENT NATURE AND PRIORITY
+/* UPDATE INCIDENT NATURE AND PRIORITY */
 
 async function updateIncidentDetails() {
     const nature = $("natureEdit").value;
@@ -944,15 +1644,22 @@ async function updateIncidentDetails() {
     }
 
     const button = $("saveIncidentDetails");
+
     button.disabled = true;
 
     try {
-        await api(`/api/incidents/${encodeURIComponent(incidentId)}/details`, {
-            method:"PATCH",
-            body:JSON.stringify({nature,priority})
-        });
+        await api(
+            `/api/incidents/${encodeURIComponent(incidentId)}/details`,
+            {
+                method:"PATCH",
+                body:JSON.stringify({nature,priority})
+            }
+        );
 
-        showMessage("Call nature and priority updated. Changes were added to Incident History.");
+        showMessage(
+            "Call nature and priority updated. Changes were added to Incident History."
+        );
+
         await loadIncident();
 
     } catch (error) {
@@ -962,7 +1669,7 @@ async function updateIncidentDetails() {
     }
 }
 
-// EVENT LISTENERS
+/* EVENT LISTENERS */
 
 $("assignButton").addEventListener("click",assignUnit);
 $("saveStatus").addEventListener("click",updateStatus);
@@ -973,7 +1680,10 @@ $("natureSearch").addEventListener("input",() => {
     renderNatureOptions($("natureEdit").value);
 });
 
+/* INITIAL LOAD */
+
 loadIncident();
 </script>
+
 </body>
 </html>

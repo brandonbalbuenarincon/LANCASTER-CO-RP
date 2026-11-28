@@ -1,0 +1,1437 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Response Box Management | Lancaster County WebCAD</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f4f8;
+    color: #1e293b;
+}
+
+header {
+    background: #12345a;
+    color: white;
+    padding: 17px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+header h1 { margin: 0; font-size: 20px; }
+header a { color: white; text-decoration: none; font-size: 13px; }
+
+.container {
+    max-width: 1500px;
+    margin: auto;
+    padding: 22px;
+}
+
+.notice {
+    background: #fff7df;
+    border: 1px solid #efd58a;
+    padding: 12px 15px;
+    border-radius: 7px;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 18px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #dce3ec;
+    border-radius: 9px;
+    padding: 18px;
+    box-shadow: 0 2px 7px rgba(0,0,0,.04);
+    min-width: 0;
+}
+
+.panel h2 {
+    font-size: 17px;
+    margin: 0 0 15px;
+}
+
+label {
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    margin: 13px 0 6px;
+    color: #475569;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+}
+
+textarea { min-height: 75px; resize: vertical; }
+
+button {
+    border: 0;
+    border-radius: 6px;
+    padding: 10px 13px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.primary { background: #1764a5; color: white; }
+.secondary { background: #e8edf3; color: #26384d; }
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+#map {
+    width: 100%;
+    height: 610px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #eaf0f5;
+    z-index: 1;
+}
+
+.map-panel { min-width: 0; }
+
+.map-help {
+    font-size: 12px;
+    color: #64748b;
+    margin: 0 0 12px;
+    line-height: 1.5;
+}
+
+.map-status {
+    font-size: 12px;
+    color: #64748b;
+    margin: 0 0 10px;
+}
+
+.box-list {
+    margin-top: 18px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 12px;
+}
+
+.box-item {
+    padding: 11px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.box-item:hover,
+.box-item.selected {
+    border-color: #1764a5;
+    background: #eff6ff;
+}
+
+.box-item strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.box-item small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.status {
+    font-size: 12px;
+    margin-top: 12px;
+    min-height: 18px;
+}
+
+.status.error { color: #b91c1c; }
+.status.success { color: #15803d; }
+
+.empty {
+    color: #64748b;
+    font-size: 13px;
+    padding: 10px 0;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.checkbox-row input { width: auto; }
+.checkbox-row label { margin: 0; }
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    font-size: 11px;
+    color: #475569;
+    margin-top: 10px;
+}
+
+.legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend i {
+    display: inline-block;
+    width: 20px;
+    height: 4px;
+    border-radius: 2px;
+}
+
+/* UNIT ASSIGNMENT PANEL */
+
+.assignment-panel {
+    margin-top: 20px;
+    padding-top: 17px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.assignment-panel h2 {
+    margin-bottom: 8px;
+}
+
+.assignment-help {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.assignment-box-name {
+    font-size: 13px;
+    font-weight: bold;
+    margin: 12px 0;
+}
+
+.assignment-count {
+    color: #64748b;
+    font-size: 11px;
+    margin-bottom: 10px;
+}
+
+.unit-assignment {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    margin-top: 8px;
+}
+
+.unit-assignment input {
+    width: auto;
+    flex-shrink: 0;
+}
+
+.unit-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.unit-info strong {
+    display: block;
+    font-size: 13px;
+}
+
+.unit-info small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.unit-assignment select {
+    width: 105px;
+    min-width: 105px;
+    padding: 7px;
+    font-size: 12px;
+}
+
+.assignment-actions {
+    margin-top: 12px;
+}
+
+.assignment-status {
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 18px;
+}
+
+.assignment-status.error { color: #b91c1c; }
+.assignment-status.success { color: #15803d; }
+
+.assignment-legend {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+@media(max-width: 850px) {
+    .layout { grid-template-columns: 1fr; }
+    #map { height: 480px; }
+}
+
+@media(max-width: 500px) {
+    .container { padding: 12px; }
+    header { padding: 14px; }
+    header h1 { font-size: 16px; }
+    .unit-assignment { flex-wrap: wrap; }
+    .unit-assignment select { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>LANCASTER COUNTY WEBCAD | RESPONSE BOX MANAGEMENT</h1>
+    <a href="/dashboard.html">← Dashboard</a>
+</header>
+
+<main class="container">
+
+    <div class="notice">
+        <strong>Simulation environment:</strong>
+        Response areas and unit assignments are for roleplay use only.
+        They are not connected to real emergency dispatch services.
+    </div>
+
+    <div class="layout">
+
+        <!-- LEFT MANAGEMENT PANEL -->
+
+        <section class="panel">
+
+            <h2>Response Box Details</h2>
+
+            <label for="agencySelect">Agency</label>
+            <select id="agencySelect">
+                <option value="">Loading agencies...</option>
+            </select>
+
+            <label for="boxName">Response Box Name</label>
+            <input id="boxName" maxlength="100"
+                   placeholder="Example: Northern District">
+
+            <label for="boxDescription">Description</label>
+            <textarea id="boxDescription" maxlength="500"
+                      placeholder="Describe this response area..."></textarea>
+
+            <div class="checkbox-row">
+                <input type="checkbox" id="boxActive" checked>
+                <label for="boxActive">Active response box</label>
+            </div>
+
+            <div class="actions">
+                <button class="primary" id="saveButton" disabled>
+                    Save Response Box
+                </button>
+
+                <button class="secondary" id="newButton">
+                    New Box
+                </button>
+            </div>
+
+            <div class="status" id="formStatus"></div>
+
+            <!-- EXISTING BOXES -->
+
+            <div class="box-list">
+                <h2>Existing Response Boxes</h2>
+
+                <div id="boxList">
+                    <div class="empty">Loading response boxes...</div>
+                </div>
+            </div>
+
+            <!-- UNIT ASSIGNMENTS -->
+
+            <div class="assignment-panel">
+
+                <h2>Unit Recommendations</h2>
+
+                <p class="assignment-help">
+                    Select an existing response box to manage its assigned
+                    units. Choose Primary or Backup for each selected unit.
+                    Only units belonging to the response box's agency
+                    can be assigned.
+                </p>
+
+                <div id="assignmentBoxName"
+                     class="assignment-box-name">
+                    Select a response box to manage its units.
+                </div>
+
+                <div id="assignmentCount"
+                     class="assignment-count"></div>
+
+                <div id="unitAssignmentList">
+                    <div class="empty">
+                        Select a response box first.
+                    </div>
+                </div>
+
+                <div class="assignment-actions">
+                    <button class="primary"
+                            id="saveAssignmentsButton"
+                            disabled>
+                        Save Unit Assignments
+                    </button>
+                </div>
+
+                <div id="assignmentStatus"
+                     class="assignment-status"></div>
+
+                <div class="assignment-legend">
+                    Checked units are included in the response-box
+                    recommendations. Unchecked units are not assigned.
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- MAP PANEL -->
+
+        <section class="panel map-panel">
+
+            <h2>Response Area Map</h2>
+
+            <p class="map-help">
+                Draw a polygon to create a response area. Select an existing
+                box to view or edit its boundary. Save your changes using
+                the button on the left.
+            </p>
+
+            <div class="map-status" id="mapStatus">
+                Loading Lancaster County map data...
+            </div>
+
+            <div id="map"></div>
+
+            <div class="legend">
+                <span><i style="background:#aab6c4"></i> Municipal boundaries</span>
+                <span><i style="background:#ffffff;border:1px solid #64748b"></i> Roads</span>
+                <span><i style="background:#1764a5"></i> Response boundary</span>
+            </div>
+
+        </section>
+
+    </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+<script>
+
+/* ==========================================
+   MAP INITIALIZATION
+========================================== */
+
+const map = L.map("map", {
+    zoomControl: true,
+    preferCanvas: true
+}).setView([40.05, -76.30], 10);
+
+const countyBounds = L.latLngBounds(
+    [39.70, -76.80],
+    [40.35, -75.85]
+);
+
+let municipalityLayer = null;
+let roadLayer = null;
+
+const mapStatus = document.getElementById("mapStatus");
+
+async function loadCountyMap() {
+    try {
+        const municipalityResponse =
+            await fetch("/maps/municipalities.geojson");
+
+        if (!municipalityResponse.ok) {
+            throw new Error("Could not load municipalities.geojson");
+        }
+
+        const municipalities = await municipalityResponse.json();
+
+        municipalityLayer = L.geoJSON(municipalities, {
+            style: {
+                color: "#8493a5",
+                weight: 1.5,
+                opacity: 0.9,
+                fillColor: "#dce5ed",
+                fillOpacity: 0.45
+            }
+        }).addTo(map);
+
+        const roadsResponse =
+            await fetch("/maps/roads.geojson");
+
+        if (!roadsResponse.ok) {
+            throw new Error("Could not load roads.geojson");
+        }
+
+        const roads = await roadsResponse.json();
+
+        roadLayer = L.geoJSON(roads, {
+            style: {
+                color: "#ffffff",
+                weight: 2,
+                opacity: 0.95
+            }
+        }).addTo(map);
+
+        map.fitBounds(
+            municipalityLayer.getBounds().isValid()
+                ? municipalityLayer.getBounds()
+                : countyBounds,
+            { padding: [15, 15] }
+        );
+
+        mapStatus.textContent = "Lancaster County map loaded.";
+
+    } catch (error) {
+        console.error("Map loading error:", error);
+
+        mapStatus.textContent =
+            "Map data could not load: " + error.message +
+            ". Check the files in public/maps/.";
+
+        map.fitBounds(countyBounds);
+    }
+}
+
+loadCountyMap();
+
+
+/* ==========================================
+   DRAWING TOOLS
+========================================== */
+
+const drawnItems = new L.FeatureGroup();
+map.addLayer(drawnItems);
+
+const drawControl = new L.Control.Draw({
+    draw: {
+        polygon: {
+            allowIntersection: false,
+            showArea: true,
+            shapeOptions: {
+                color: "#1764a5",
+                weight: 3,
+                fillOpacity: 0.2
+            }
+        },
+        rectangle: false,
+        circle: false,
+        circlemarker: false,
+        marker: false,
+        polyline: false
+    },
+    edit: {
+        featureGroup: drawnItems,
+        remove: false
+    }
+});
+
+map.addControl(drawControl);
+
+
+/* ==========================================
+   APPLICATION STATE
+========================================== */
+
+let currentUser = null;
+let agencies = [];
+let responseBoxes = [];
+let selectedBoxId = null;
+
+let availableUnits = [];
+let savedAssignments = [];
+
+const agencySelect = document.getElementById("agencySelect");
+const boxName = document.getElementById("boxName");
+const boxDescription = document.getElementById("boxDescription");
+const boxActive = document.getElementById("boxActive");
+
+const saveButton = document.getElementById("saveButton");
+const formStatus = document.getElementById("formStatus");
+
+const unitAssignmentList =
+    document.getElementById("unitAssignmentList");
+
+const assignmentBoxName =
+    document.getElementById("assignmentBoxName");
+
+const assignmentCount =
+    document.getElementById("assignmentCount");
+
+const assignmentStatus =
+    document.getElementById("assignmentStatus");
+
+const saveAssignmentsButton =
+    document.getElementById("saveAssignmentsButton");
+
+
+/* ==========================================
+   API REQUEST HELPER
+========================================== */
+
+async function apiRequest(url, options = {}) {
+
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    let data = {};
+
+    try {
+        data = await response.json();
+    } catch (error) {}
+
+    if (!response.ok) {
+        throw new Error(
+            data.error ||
+            data.message ||
+            "Request failed."
+        );
+    }
+
+    return data;
+}
+
+
+/* ==========================================
+   STATUS MESSAGES
+========================================== */
+
+function showStatus(message, type = "") {
+    formStatus.textContent = message;
+    formStatus.className = "status " + type;
+}
+
+function showAssignmentStatus(message, type = "") {
+    assignmentStatus.textContent = message;
+    assignmentStatus.className =
+        "assignment-status " + type;
+}
+
+
+/* ==========================================
+   RESPONSE BOX HELPERS
+========================================== */
+
+function getArray(data, key) {
+    if (Array.isArray(data)) return data;
+
+    if (data && Array.isArray(data[key])) {
+        return data[key];
+    }
+
+    return [];
+}
+
+function getBoundary(box) {
+    return box.boundary_geojson || box.boundary || null;
+}
+
+function clearBoundary() {
+    drawnItems.clearLayers();
+}
+
+function loadBoundary(boundary) {
+
+    clearBoundary();
+
+    if (!boundary) return;
+
+    try {
+        const layer = L.geoJSON(boundary, {
+            style: {
+                color: "#1764a5",
+                weight: 3,
+                fillOpacity: 0.2
+            }
+        });
+
+        layer.eachLayer(item => {
+            drawnItems.addLayer(item);
+        });
+
+        if (drawnItems.getLayers().length) {
+            map.fitBounds(drawnItems.getBounds(), {
+                padding: [30, 30],
+                maxZoom: 14
+            });
+        }
+
+    } catch (error) {
+        showStatus(
+            "Could not display this response-box boundary.",
+            "error"
+        );
+    }
+}
+
+function getBoundaryGeoJSON() {
+
+    if (!drawnItems.getLayers().length) {
+        return null;
+    }
+
+    const features = drawnItems.toGeoJSON();
+
+    if (
+        !features.features ||
+        features.features.length !== 1
+    ) {
+        throw new Error(
+            "Please draw or keep only one boundary for this box."
+        );
+    }
+
+    const feature = features.features[0];
+
+    if (
+        !["Polygon", "MultiPolygon"].includes(
+            feature.geometry.type
+        )
+    ) {
+        throw new Error(
+            "The boundary must be a polygon."
+        );
+    }
+
+    return feature;
+}
+
+
+/* ==========================================
+   CREATE NEW RESPONSE BOX
+========================================== */
+
+function startNewBox() {
+
+    selectedBoxId = null;
+
+    boxName.value = "";
+    boxDescription.value = "";
+    boxActive.checked = true;
+
+    clearBoundary();
+
+    saveButton.textContent = "Create Response Box";
+    saveButton.disabled = false;
+
+    assignmentBoxName.textContent =
+        "Select a response box to manage its units.";
+
+    assignmentCount.textContent = "";
+
+    unitAssignmentList.innerHTML =
+        '<div class="empty">Select a response box first.</div>';
+
+    availableUnits = [];
+    savedAssignments = [];
+
+    saveAssignmentsButton.disabled = true;
+
+    showAssignmentStatus("");
+    showStatus("Draw a boundary on the map, then save.");
+
+    renderBoxList();
+}
+
+
+/* ==========================================
+   SELECT RESPONSE BOX
+========================================== */
+
+function selectBox(box) {
+
+    selectedBoxId = box.id;
+
+    boxName.value = box.name || "";
+    boxDescription.value = box.description || "";
+    boxActive.checked = box.active !== false;
+
+    saveButton.textContent = "Update Response Box";
+    saveButton.disabled = false;
+
+    loadBoundary(getBoundary(box));
+
+    showStatus(
+        "Editing: " + (box.name || "Response Box")
+    );
+
+    renderBoxList();
+
+    // Load assigned units for the selected box.
+    loadAvailableUnits(box);
+}
+
+
+/* ==========================================
+   DISPLAY RESPONSE BOX LIST
+========================================== */
+
+function renderBoxList() {
+
+    const container = document.getElementById("boxList");
+
+    const visibleBoxes = responseBoxes.filter(box => {
+
+        if (
+            currentUser &&
+            ["system_admin", "supervisor", "dispatcher"]
+                .includes(currentUser.role)
+        ) {
+            return true;
+        }
+
+        return (
+            String(box.agency_id) ===
+            String(currentUser?.agencyId)
+        );
+    });
+
+    if (!visibleBoxes.length) {
+        container.innerHTML =
+            '<div class="empty">No response boxes have been created yet.</div>';
+
+        return;
+    }
+
+    container.innerHTML = "";
+
+    visibleBoxes.forEach(box => {
+
+        const item = document.createElement("div");
+
+        item.className =
+            "box-item" +
+            (
+                String(selectedBoxId) === String(box.id)
+                    ? " selected"
+                    : ""
+            );
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+            box.name || "Unnamed Response Box";
+
+        const detail = document.createElement("small");
+
+        detail.textContent =
+            (box.agency_name || "Agency") +
+            " · " +
+            (box.active === false ? "Inactive" : "Active");
+
+        item.appendChild(title);
+        item.appendChild(detail);
+
+        item.addEventListener("click", () => {
+            selectBox(box);
+        });
+
+        container.appendChild(item);
+    });
+}
+
+
+/* ==========================================
+   USER AND AGENCY LOADING
+========================================== */
+
+async function loadUser() {
+
+    const data = await apiRequest("/api/me");
+
+    currentUser = data.user || data;
+
+    if (!currentUser || !currentUser.role) {
+        throw new Error(
+            "Unable to identify your account."
+        );
+    }
+
+    if (
+        !["system_admin", "agency_admin"]
+            .includes(currentUser.role)
+    ) {
+        throw new Error(
+            "You do not have permission to manage response boxes."
+        );
+    }
+}
+
+async function loadAgencies() {
+
+    const data = await apiRequest("/api/agencies");
+
+    agencies = getArray(data, "agencies");
+
+    agencySelect.innerHTML = "";
+
+    if (currentUser.role === "agency_admin") {
+
+        const ownAgency = agencies.find(
+            agency =>
+                String(agency.id) ===
+                String(currentUser.agencyId)
+        );
+
+        if (!ownAgency) {
+            throw new Error(
+                "Your agency could not be found."
+            );
+        }
+
+        const option = document.createElement("option");
+
+        option.value = ownAgency.id;
+        option.textContent = ownAgency.name;
+
+        agencySelect.appendChild(option);
+
+        agencySelect.disabled = true;
+
+        return;
+    }
+
+    agencySelect.disabled = false;
+
+    const placeholder = document.createElement("option");
+
+    placeholder.value = "";
+    placeholder.textContent = "Select an agency";
+
+    agencySelect.appendChild(placeholder);
+
+    agencies.forEach(agency => {
+
+        const option = document.createElement("option");
+
+        option.value = agency.id;
+        option.textContent = agency.name;
+
+        agencySelect.appendChild(option);
+    });
+}
+
+
+/* ==========================================
+   LOAD RESPONSE BOXES
+========================================== */
+
+async function loadResponseBoxes() {
+
+    const data = await apiRequest(
+        "/api/response-boxes"
+    );
+
+    responseBoxes = getArray(
+        data,
+        "responseBoxes"
+    );
+
+    renderBoxList();
+}
+
+
+/* ==========================================
+   SAVE RESPONSE BOX
+========================================== */
+
+async function saveResponseBox() {
+
+    try {
+
+        showStatus("Saving response box...");
+
+        const agencyId = agencySelect.value;
+
+        const name = boxName.value.trim();
+
+        const description =
+            boxDescription.value.trim();
+
+        if (!agencyId) {
+            throw new Error("Please select an agency.");
+        }
+
+        if (!name) {
+            throw new Error(
+                "Please enter a response box name."
+            );
+        }
+
+        const boundary = getBoundaryGeoJSON();
+
+        if (!boundary) {
+            throw new Error(
+                "Please draw a response-area boundary on the map."
+            );
+        }
+
+        const payload = {
+            name,
+            description,
+            boundary
+        };
+
+        const editing = Boolean(selectedBoxId);
+
+        let result;
+
+        if (editing) {
+
+            payload.active = boxActive.checked;
+
+            result = await apiRequest(
+                "/api/response-boxes/" +
+                    encodeURIComponent(selectedBoxId),
+                {
+                    method: "PATCH",
+                    body: JSON.stringify(payload)
+                }
+            );
+
+        } else {
+
+            payload.agencyId = agencyId;
+
+            result = await apiRequest(
+                "/api/response-boxes",
+                {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                }
+            );
+        }
+
+        await loadResponseBoxes();
+
+        if (result.responseBox) {
+
+            const matchingBox = responseBoxes.find(
+                box =>
+                    String(box.id) ===
+                    String(result.responseBox.id)
+            );
+
+            selectBox(
+                matchingBox || result.responseBox
+            );
+
+        } else {
+
+            startNewBox();
+        }
+
+        showStatus(
+            editing
+                ? "Response box updated successfully."
+                : "Response box created successfully.",
+            "success"
+        );
+
+    } catch (error) {
+
+        showStatus(error.message, "error");
+    }
+}
+
+
+/* ==========================================
+   LOAD AGENCY UNITS AND SAVED ASSIGNMENTS
+========================================== */
+
+async function loadAvailableUnits(box) {
+
+    unitAssignmentList.innerHTML =
+        '<div class="empty">Loading agency units...</div>';
+
+    availableUnits = [];
+    savedAssignments = [];
+
+    saveAssignmentsButton.disabled = true;
+
+    assignmentBoxName.textContent =
+        "Assignments for: " + box.name;
+
+    assignmentCount.textContent = "";
+
+    showAssignmentStatus("");
+
+    try {
+
+        // Load units from the existing unit board API.
+        const unitData = await apiRequest("/api/units");
+
+        const allUnits = getArray(
+            unitData,
+            "units"
+        );
+
+        // Only show units belonging to this response box's agency.
+        availableUnits = allUnits.filter(unit =>
+            String(unit.agency_id) ===
+            String(box.agency_id)
+        );
+
+        // Load assignments already saved for this box.
+        const assignmentData = await apiRequest(
+            "/api/response-boxes/" +
+                encodeURIComponent(box.id) +
+                "/units"
+        );
+
+        savedAssignments = getArray(
+            assignmentData,
+            "assignments"
+        );
+
+        if (!availableUnits.length) {
+
+            unitAssignmentList.innerHTML =
+                '<div class="empty">No units have been created for this agency yet. Create units in Agency Management first.</div>';
+
+            showAssignmentStatus(
+                "There are currently no agency units available."
+            );
+
+            return;
+        }
+
+        renderUnitAssignments();
+
+        saveAssignmentsButton.disabled = false;
+
+        showAssignmentStatus(
+            "Existing assignments loaded. Make changes and save when ready."
+        );
+
+    } catch (error) {
+
+        unitAssignmentList.innerHTML =
+            '<div class="empty">Unable to load unit assignments.</div>';
+
+        showAssignmentStatus(
+            error.message,
+            "error"
+        );
+    }
+}
+
+
+/* ==========================================
+   DISPLAY UNIT ASSIGNMENT CONTROLS
+========================================== */
+
+function renderUnitAssignments() {
+
+    unitAssignmentList.innerHTML = "";
+
+    let selectedCount = 0;
+
+    availableUnits.forEach(unit => {
+
+        const existing = savedAssignments.find(
+            assignment =>
+                String(assignment.unit_id) ===
+                String(unit.id)
+        );
+
+        if (existing) selectedCount++;
+
+        const row = document.createElement("div");
+
+        row.className = "unit-assignment";
+
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.checked = Boolean(existing);
+        checkbox.dataset.unitId = unit.id;
+        checkbox.className = "assignment-checkbox";
+
+        const info = document.createElement("div");
+
+        info.className = "unit-info";
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+            unit.unit_number || "Unnamed Unit";
+
+        const detail = document.createElement("small");
+
+        detail.textContent =
+            (unit.unit_type || "Unit") +
+            " · " +
+            (unit.status || "Unknown status");
+
+        info.appendChild(title);
+        info.appendChild(detail);
+
+        const typeSelect = document.createElement("select");
+
+        typeSelect.className = "assignment-type";
+        typeSelect.dataset.unitId = unit.id;
+
+        const primary = document.createElement("option");
+
+        primary.value = "primary";
+        primary.textContent = "Primary";
+
+        const backup = document.createElement("option");
+
+        backup.value = "backup";
+        backup.textContent = "Backup";
+
+        typeSelect.appendChild(primary);
+        typeSelect.appendChild(backup);
+
+        if (existing) {
+            typeSelect.value =
+                existing.assignment_type;
+        }
+
+        row.appendChild(checkbox);
+        row.appendChild(info);
+        row.appendChild(typeSelect);
+
+        unitAssignmentList.appendChild(row);
+
+        checkbox.addEventListener("change", updateAssignmentCount);
+    });
+
+    updateAssignmentCount();
+}
+
+
+/* ==========================================
+   UPDATE ASSIGNMENT COUNT
+========================================== */
+
+function updateAssignmentCount() {
+
+    const checked = unitAssignmentList.querySelectorAll(
+        ".assignment-checkbox:checked"
+    );
+
+    assignmentCount.textContent =
+        checked.length +
+        " unit(s) selected for this response box.";
+}
+
+
+/* ==========================================
+   SAVE PRIMARY AND BACKUP ASSIGNMENTS
+========================================== */
+
+async function saveUnitAssignments() {
+
+    if (!selectedBoxId) {
+
+        showAssignmentStatus(
+            "Select a response box first.",
+            "error"
+        );
+
+        return;
+    }
+
+    const assignments = [];
+
+    const checkboxes =
+        unitAssignmentList.querySelectorAll(
+            ".assignment-checkbox"
+        );
+
+    checkboxes.forEach((checkbox, index) => {
+
+        if (!checkbox.checked) return;
+
+        const unitId = checkbox.dataset.unitId;
+
+        const typeSelect =
+            unitAssignmentList.querySelector(
+                '.assignment-type[data-unit-id="' +
+                unitId +
+                '"]'
+            );
+
+        assignments.push({
+            unitId: Number(unitId),
+            assignmentType: typeSelect.value,
+            sortOrder: index
+        });
+    });
+
+    try {
+
+        saveAssignmentsButton.disabled = true;
+
+        showAssignmentStatus(
+            "Saving unit assignments..."
+        );
+
+        await apiRequest(
+            "/api/response-boxes/" +
+                encodeURIComponent(selectedBoxId) +
+                "/units",
+            {
+                method: "PUT",
+                body: JSON.stringify({
+                    assignments
+                })
+            }
+        );
+
+        savedAssignments = assignments.map(item => ({
+            unit_id: item.unitId,
+            assignment_type: item.assignmentType,
+            sort_order: item.sortOrder
+        }));
+
+        showAssignmentStatus(
+            "Unit assignments saved successfully.",
+            "success"
+        );
+
+        updateAssignmentCount();
+
+    } catch (error) {
+
+        showAssignmentStatus(
+            error.message,
+            "error"
+        );
+
+    } finally {
+
+        saveAssignmentsButton.disabled = false;
+    }
+}
+
+
+/* ==========================================
+   MAP DRAWING EVENTS
+========================================== */
+
+map.on(L.Draw.Event.CREATED, function(event) {
+
+    clearBoundary();
+
+    drawnItems.addLayer(event.layer);
+
+    showStatus(
+        "Boundary drawn. Complete the details and save."
+    );
+});
+
+map.on(L.Draw.Event.EDITED, function() {
+
+    showStatus(
+        "Boundary edited. Save to apply your changes."
+    );
+});
+
+
+/* ==========================================
+   BUTTON EVENTS
+========================================== */
+
+document.getElementById("newButton")
+    .addEventListener("click", startNewBox);
+
+saveButton.addEventListener(
+    "click",
+    saveResponseBox
+);
+
+saveAssignmentsButton.addEventListener(
+    "click",
+    saveUnitAssignments
+);
+
+
+/* ==========================================
+   INITIALIZE PAGE
+========================================== */
+
+async function initializePage() {
+
+    try {
+
+        await loadUser();
+
+        await loadAgencies();
+
+        await loadResponseBoxes();
+
+        saveButton.disabled = false;
+
+        startNewBox();
+
+    } catch (error) {
+
+        showStatus(
+            error.message,
+            "error"
+        );
+
+        saveButton.disabled = true;
+
+        saveAssignmentsButton.disabled = true;
+    }
+}
+
+initializePage();
+
+</script>
+
+</body>
+</html>

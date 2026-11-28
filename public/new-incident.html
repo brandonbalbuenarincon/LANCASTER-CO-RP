@@ -5,6 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>New Incident | Lancaster County WebCAD</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#eef2f6;color:#243247}
@@ -32,10 +35,25 @@ button:disabled{opacity:.6;cursor:not-allowed}
 #message{padding:12px;border-radius:4px;display:none;margin-bottom:15px;font-size:13px}
 .notice{font-size:12px;color:#64748b;margin-top:18px;text-align:center}
 .helper{font-size:11px;color:#64748b}
-@media(max-width:650px){.panel-body{grid-template-columns:1fr}.field.full{grid-column:auto}.heading{align-items:flex-start;gap:10px;flex-direction:column}}
+.location-search{display:flex;gap:9px}
+.location-search input{flex:1;min-width:0}
+#findLocationButton{background:#1764a5;color:white;white-space:nowrap}
+#map{height:430px;width:100%;background:#e8edf2;border:1px solid #cbd4df;border-radius:4px;z-index:1}
+#mapStatus{font-size:12px;color:#52647a;margin-top:8px}
+.coordinate-status{font-size:12px;color:#1764a5;margin-top:5px}
+@media(max-width:650px){
+ .panel-body{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .heading{align-items:flex-start;gap:10px;flex-direction:column}
+ .location-search{flex-direction:column}
+ #findLocationButton{width:100%}
+ #map{height:350px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <div>
     <h1>LANCASTER COUNTY WEBCAD</h1>
@@ -43,6 +61,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   </div>
   <span id="userName">Loading account...</span>
 </header>
+
 <nav>
   <a href="/dashboard.html">Dashboard</a>
   <a href="/incidents.html">Incidents</a>
@@ -50,6 +69,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 </nav>
 
 <main>
+
   <div class="heading">
     <h2>Create New Incident</h2>
     <span style="font-size:12px;color:#64748b">INCIDENT ENTRY</span>
@@ -58,9 +78,12 @@ button:disabled{opacity:.6;cursor:not-allowed}
   <div id="message"></div>
 
   <form id="incidentForm">
+
     <section class="panel">
       <div class="panel-title">Incident Information</div>
+
       <div class="panel-body">
+
         <div class="field">
           <label for="type">INCIDENT TYPE *</label>
           <select id="type" required>
@@ -88,218 +111,633 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
         <div class="field full">
           <label for="natureSearch">SEARCH CALL NATURE *</label>
-          <input id="natureSearch" type="search" placeholder="Type to search call natures..." autocomplete="off">
-          <select id="nature" required size="6" aria-label="Available call natures">
+          <input id="natureSearch" type="search"
+                 placeholder="Type to search call natures..."
+                 autocomplete="off">
+
+          <select id="nature" required size="6"
+                  aria-label="Available call natures">
             <option value="">Select an incident type first</option>
           </select>
-          <span class="helper" id="natureHelp">Select an incident type to load its call natures.</span>
+
+          <span class="helper" id="natureHelp">
+            Select an incident type to load its call natures.
+          </span>
         </div>
 
         <div class="field full">
           <label for="agency">PRIMARY AGENCY</label>
           <input id="agency" placeholder="Enter primary agency">
         </div>
+
       </div>
     </section>
 
     <section class="panel">
       <div class="panel-title">Incident Location</div>
+
       <div class="panel-body">
+
         <div class="field full">
           <label for="location">STREET ADDRESS / LOCATION *</label>
-          <input id="location" required placeholder="Street address or location">
+
+          <div class="location-search">
+            <input id="location" required
+                   placeholder="Enter street address, municipality, or location">
+            <button type="button" id="findLocationButton">
+              FIND LOCATION
+            </button>
+          </div>
+
+          <span class="helper">
+            Enter an address and select Find Location to place the incident on the map.
+          </span>
         </div>
+
+        <div class="field full">
+          <label for="locationResults">ADDRESS SEARCH RESULTS</label>
+          <select id="locationResults" disabled>
+            <option value="">Search for an address first</option>
+          </select>
+          <span class="helper">
+            If multiple results are found, select the correct location.
+          </span>
+        </div>
+
+        <div class="field full">
+          <label>INCIDENT LOCATION MAP</label>
+          <div id="map"></div>
+          <div id="mapStatus">
+            Loading Lancaster County map...
+          </div>
+          <div class="coordinate-status" id="coordinateStatus">
+            No incident location selected.
+          </div>
+        </div>
+
         <div class="field">
           <label for="municipality">MUNICIPALITY</label>
           <input id="municipality" placeholder="Municipality">
         </div>
+
         <div class="field">
           <label for="crossStreet">CROSS STREET / AREA</label>
           <input id="crossStreet" placeholder="Cross street or nearby landmark">
         </div>
+
       </div>
     </section>
 
     <section class="panel">
       <div class="panel-title">Caller Information</div>
+
       <div class="panel-body">
+
         <div class="field">
           <label for="caller">CALLER NAME</label>
           <input id="caller" placeholder="Caller name">
         </div>
+
         <div class="field">
           <label for="phone">CALLBACK NUMBER</label>
           <input id="phone" type="tel" placeholder="Callback number">
         </div>
+
       </div>
     </section>
 
     <section class="panel">
       <div class="panel-title">Incident Comments</div>
+
       <div class="panel-body">
         <div class="field full">
           <label for="comments">INITIAL DISPATCH INFORMATION</label>
-          <textarea id="comments" placeholder="Enter incident notes and dispatch information"></textarea>
+          <textarea id="comments"
+                    placeholder="Enter incident notes and dispatch information"></textarea>
         </div>
       </div>
     </section>
 
     <div class="actions">
-      <button type="button" class="secondary" onclick="location.href='/incidents.html'">Cancel</button>
-      <button type="submit" class="primary" id="saveButton">CREATE INCIDENT</button>
+      <button type="button" class="secondary"
+              onclick="location.href='/incidents.html'">
+        Cancel
+      </button>
+
+      <button type="submit" class="primary" id="saveButton">
+        CREATE INCIDENT
+      </button>
     </div>
+
   </form>
 
-  <div class="notice">Simulation environment — not connected to public-safety networks.</div>
+  <div class="notice">
+    Simulation environment — not connected to public-safety networks.
+  </div>
+
 </main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
 let natureConfiguration = {};
+let incidentLatitude = null;
+let incidentLongitude = null;
+let incidentMarker = null;
+let searchResults = [];
+let map = null;
+let municipalityLayer = null;
 
 async function loadUser(){
   try{
-    const response=await fetch('/api/me');
-    if(!response.ok){location.href='/';return}
-    const data=await response.json();
-    const user=data.user||data;
-    document.getElementById('userName').textContent=
-      user.displayName||user.display_name||user.username||'Logged In';
-  }catch(error){location.href='/'}
+    const response = await fetch('/api/me');
+
+    if(!response.ok){
+      location.href = '/';
+      return;
+    }
+
+    const data = await response.json();
+    const user = data.user || data;
+
+    document.getElementById('userName').textContent =
+      user.displayName ||
+      user.display_name ||
+      user.username ||
+      'Logged In';
+
+  }catch(error){
+    location.href = '/';
+  }
 }
 
-function showMessage(message,success=false){
-  const box=document.getElementById('message');
-  box.textContent=message;
-  box.style.display='block';
-  box.style.background=success?'#e6f4ea':'#fdeaea';
-  box.style.color=success?'#21643b':'#9b2525';
+function showMessage(message, success=false){
+  const box = document.getElementById('message');
+
+  box.textContent = message;
+  box.style.display = 'block';
+  box.style.background = success ? '#e6f4ea' : '#fdeaea';
+  box.style.color = success ? '#21643b' : '#9b2525';
+
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 async function loadIncidentSetup(){
-  const response=await fetch('/api/incident-setup');
-  if(!response.ok)throw new Error('Unable to load incident configuration.');
+  const response = await fetch('/api/incident-setup');
 
-  const data=await response.json();
-  natureConfiguration=data.natures||{};
+  if(!response.ok){
+    throw new Error('Unable to load incident configuration.');
+  }
 
-  const prioritySelect=document.getElementById('priority');
-  prioritySelect.innerHTML='<option value="">Select priority</option>';
+  const data = await response.json();
+  natureConfiguration = data.natures || {};
 
-  (data.priorities||[]).forEach(priority=>{
-    const option=document.createElement('option');
-    option.value=priority;
-    option.textContent=priority+(priority==='P-1'?' - Highest':priority==='P-9'?' - Lowest':'');
+  const prioritySelect = document.getElementById('priority');
+  prioritySelect.innerHTML = '<option value="">Select priority</option>';
+
+  (data.priorities || []).forEach(priority => {
+    const option = document.createElement('option');
+
+    option.value = priority;
+    option.textContent =
+      priority +
+      (priority === 'P-1' ? ' - Highest' :
+       priority === 'P-9' ? ' - Lowest' : '');
+
     prioritySelect.appendChild(option);
   });
 }
 
 function getNatureList(type){
-  const key=type.toUpperCase().trim();
+  const key = type.toUpperCase().trim();
 
-  if(key==='LAW ENFORCEMENT'||key==='POLICE')return natureConfiguration.LAW_ENFORCEMENT||natureConfiguration.POLICE||[];
-  if(key==='FIRE')return natureConfiguration.FIRE||[];
-  if(key==='EMS')return natureConfiguration.EMS||[];
-  if(key==='RESCUE')return [
-    ...(natureConfiguration.FIRE||[]),
-    ...(natureConfiguration.EMS||[])
-  ];
-  if(key==='FIRE / EMS')return [
-    ...(natureConfiguration.FIRE||[]),
-    ...(natureConfiguration.EMS||[])
-  ];
+  if(key === 'LAW ENFORCEMENT' || key === 'POLICE'){
+    return natureConfiguration.LAW_ENFORCEMENT ||
+           natureConfiguration.POLICE || [];
+  }
+
+  if(key === 'FIRE') return natureConfiguration.FIRE || [];
+  if(key === 'EMS') return natureConfiguration.EMS || [];
+
+  if(key === 'RESCUE' || key === 'FIRE / EMS'){
+    return [
+      ...(natureConfiguration.FIRE || []),
+      ...(natureConfiguration.EMS || [])
+    ];
+  }
+
   return [];
 }
 
 function updateNatureOptions(){
-  const type=document.getElementById('type').value;
-  const search=document.getElementById('natureSearch');
-  const select=document.getElementById('nature');
-  const help=document.getElementById('natureHelp');
+  const type = document.getElementById('type').value;
+  const search = document.getElementById('natureSearch');
+  const select = document.getElementById('nature');
+  const help = document.getElementById('natureHelp');
 
-  const list=getNatureList(type);
-  const query=search.value.trim().toLowerCase();
-  const filtered=list.filter(nature=>nature.toLowerCase().includes(query));
+  const list = getNatureList(type);
+  const query = search.value.trim().toLowerCase();
 
-  select.innerHTML='';
+  const filtered = list.filter(nature =>
+    nature.toLowerCase().includes(query)
+  );
 
-  const placeholder=document.createElement('option');
-  placeholder.value='';
-  placeholder.textContent=type?'Select a call nature':'Select an incident type first';
+  select.innerHTML = '';
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent =
+    type ? 'Select a call nature' : 'Select an incident type first';
+
   select.appendChild(placeholder);
 
-  filtered.forEach(nature=>{
-    const option=document.createElement('option');
-    option.value=nature;
-    option.textContent=nature;
+  filtered.forEach(nature => {
+    const option = document.createElement('option');
+    option.value = nature;
+    option.textContent = nature;
     select.appendChild(option);
   });
 
-  help.textContent=type
-    ? filtered.length+' call nature(s) found. Select one from the list.'
+  help.textContent = type
+    ? filtered.length + ' call nature(s) found. Select one from the list.'
     : 'Select an incident type to load its call natures.';
 }
 
+/* MAP INITIALIZATION */
+
+function initializeMap(){
+  map = L.map('map', {
+    zoomControl:true
+  }).setView([40.05, -76.25], 10);
+
+  document.getElementById('mapStatus').textContent =
+    'Loading municipality boundaries...';
+
+  fetch('/maps/municipalities.geojson')
+    .then(response => {
+      if(!response.ok){
+        throw new Error('Municipality map file could not be loaded.');
+      }
+      return response.json();
+    })
+    .then(data => {
+      municipalityLayer = L.geoJSON(data, {
+        style:{
+          color:'#526b88',
+          weight:1.5,
+          opacity:0.9,
+          fillColor:'#dce5ef',
+          fillOpacity:0.25
+        },
+        onEachFeature:function(feature,layer){
+          const name =
+            feature.properties?.MUNICIPALI ||
+            feature.properties?.municipality ||
+            feature.properties?.NAME;
+
+          if(name){
+            layer.bindTooltip(name);
+          }
+        }
+      }).addTo(map);
+
+      const bounds = municipalityLayer.getBounds();
+
+      if(bounds.isValid()){
+        map.fitBounds(bounds,{padding:[15,15]});
+      }
+
+      document.getElementById('mapStatus').textContent =
+        'Lancaster County municipality boundaries loaded.';
+
+      setTimeout(() => map.invalidateSize(), 200);
+    })
+    .catch(error => {
+      document.getElementById('mapStatus').textContent =
+        'Map boundary data could not load: ' + error.message;
+    });
+
+  map.on('click', event => {
+    setIncidentLocation(
+      event.latlng.lat,
+      event.latlng.lng,
+      'Manually selected map location'
+    );
+  });
+}
+
+/* SET INCIDENT LOCATION */
+
+function setIncidentLocation(latitude, longitude, description){
+  incidentLatitude = Number(latitude);
+  incidentLongitude = Number(longitude);
+
+  if(incidentMarker){
+    map.removeLayer(incidentMarker);
+  }
+
+  incidentMarker = L.marker([
+    incidentLatitude,
+    incidentLongitude
+  ]).addTo(map);
+
+  incidentMarker.bindPopup(
+    '<strong>Incident Location</strong><br>' +
+    escapeHtml(description)
+  ).openPopup();
+
+  map.setView([
+    incidentLatitude,
+    incidentLongitude
+  ], 15);
+
+  document.getElementById('coordinateStatus').textContent =
+    'Selected coordinates: ' +
+    incidentLatitude.toFixed(6) + ', ' +
+    incidentLongitude.toFixed(6);
+
+  document.getElementById('mapStatus').textContent =
+    'Incident location selected.';
+}
+
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#039;'
+  })[character]);
+}
+
+/* ADDRESS SEARCH */
+
+async function findLocation(){
+  const address = document.getElementById('location').value.trim();
+  const button = document.getElementById('findLocationButton');
+  const resultsSelect = document.getElementById('locationResults');
+
+  if(!address){
+    showMessage('Enter an incident address first.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'SEARCHING...';
+
+  resultsSelect.disabled = true;
+  resultsSelect.innerHTML = '<option value="">Searching...</option>';
+
+  try{
+    const searchAddress = address + ', Lancaster County, Pennsylvania, USA';
+
+    const url =
+      'https://nominatim.openstreetmap.org/search?' +
+      new URLSearchParams({
+        q:searchAddress,
+        format:'jsonv2',
+        addressdetails:'1',
+        limit:'5',
+        countrycodes:'us'
+      });
+
+    const response = await fetch(url, {
+      headers:{
+        'Accept':'application/json'
+      }
+    });
+
+    if(!response.ok){
+      throw new Error('Address lookup service is unavailable. Try again later.');
+    }
+
+    const results = await response.json();
+
+    if(!results.length){
+      throw new Error(
+        'No matching address was found. Try adding the municipality or ZIP code.'
+      );
+    }
+
+    searchResults = results;
+    resultsSelect.innerHTML = '';
+
+    results.forEach((result,index) => {
+      const option = document.createElement('option');
+
+      option.value = index;
+      option.textContent = result.display_name;
+
+      resultsSelect.appendChild(option);
+    });
+
+    resultsSelect.disabled = false;
+    resultsSelect.selectedIndex = 0;
+
+    selectSearchResult();
+
+    showMessage(
+      results.length + ' possible location(s) found. Verify the selected map location.',
+      true
+    );
+
+  }catch(error){
+    resultsSelect.innerHTML =
+      '<option value="">No search results</option>';
+
+    resultsSelect.disabled = true;
+    showMessage(error.message || 'Unable to search for this address.');
+
+  }finally{
+    button.disabled = false;
+    button.textContent = 'FIND LOCATION';
+  }
+}
+
+function selectSearchResult(){
+  const selectedIndex =
+    Number(document.getElementById('locationResults').value);
+
+  const result = searchResults[selectedIndex];
+
+  if(!result) return;
+
+  const latitude = Number(result.lat);
+  const longitude = Number(result.lon);
+
+  if(!Number.isFinite(latitude) || !Number.isFinite(longitude)){
+    showMessage('The selected search result did not include valid coordinates.');
+    return;
+  }
+
+  setIncidentLocation(latitude,longitude,result.display_name);
+
+  if(result.address){
+    const address = result.address;
+
+    const municipality =
+      address.city ||
+      address.town ||
+      address.village ||
+      address.borough ||
+      address.hamlet ||
+      address.county;
+
+    if(municipality){
+      document.getElementById('municipality').value = municipality;
+    }
+  }
+}
+
+/* FORM EVENTS */
+
 document.getElementById('type').addEventListener('change',()=>{
-  document.getElementById('natureSearch').value='';
+  document.getElementById('natureSearch').value = '';
   updateNatureOptions();
 });
 
-document.getElementById('natureSearch').addEventListener('input',updateNatureOptions);
+document.getElementById('natureSearch').addEventListener(
+  'input',
+  updateNatureOptions
+);
 
-document.getElementById('incidentForm').addEventListener('submit',async function(event){
-  event.preventDefault();
+document.getElementById('findLocationButton').addEventListener(
+  'click',
+  findLocation
+);
 
-  const button=document.getElementById('saveButton');
-  button.disabled=true;
-  button.textContent='SAVING...';
+document.getElementById('locationResults').addEventListener(
+  'change',
+  selectSearchResult
+);
 
-  const incident={
-    type:document.getElementById('type').value,
-    priority:document.getElementById('priority').value,
-    nature:document.getElementById('nature').value,
-    agency:document.getElementById('agency').value.trim(),
-    location:document.getElementById('location').value.trim(),
-    municipality:document.getElementById('municipality').value.trim(),
-    crossStreet:document.getElementById('crossStreet').value.trim(),
-    caller:document.getElementById('caller').value.trim(),
-    phone:document.getElementById('phone').value.trim(),
-    comments:document.getElementById('comments').value.trim()
-  };
+document.getElementById('location').addEventListener('input',()=>{
+  incidentLatitude = null;
+  incidentLongitude = null;
+  searchResults = [];
 
-  try{
-    if(!incident.nature)throw new Error('Please select a call nature.');
+  document.getElementById('locationResults').innerHTML =
+    '<option value="">Search for this address again</option>';
 
-    const response=await fetch('/api/incidents',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(incident)
-    });
+  document.getElementById('locationResults').disabled = true;
 
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||'Unable to create incident.');
-
-    showMessage('Incident created successfully. Incident #: '+(result.incidentNo||result.incident_no||result.id),true);
-    document.getElementById('incidentForm').reset();
-    updateNatureOptions();
-  }catch(error){
-    showMessage(error.message||'Could not connect to the server.');
-  }finally{
-    button.disabled=false;
-    button.textContent='CREATE INCIDENT';
+  if(incidentMarker && map){
+    map.removeLayer(incidentMarker);
+    incidentMarker = null;
   }
+
+  document.getElementById('coordinateStatus').textContent =
+    'Address changed. Find the location again to select coordinates.';
 });
+
+/* CREATE INCIDENT */
+
+document.getElementById('incidentForm').addEventListener(
+  'submit',
+  async function(event){
+
+    event.preventDefault();
+
+    const button = document.getElementById('saveButton');
+
+    button.disabled = true;
+    button.textContent = 'SAVING...';
+
+    const incident = {
+      type:document.getElementById('type').value,
+      priority:document.getElementById('priority').value,
+      nature:document.getElementById('nature').value,
+      agency:document.getElementById('agency').value.trim(),
+      location:document.getElementById('location').value.trim(),
+      municipality:document.getElementById('municipality').value.trim(),
+      crossStreet:document.getElementById('crossStreet').value.trim(),
+      caller:document.getElementById('caller').value.trim(),
+      phone:document.getElementById('phone').value.trim(),
+      comments:document.getElementById('comments').value.trim(),
+
+      latitude:incidentLatitude,
+      longitude:incidentLongitude
+    };
+
+    try{
+      if(!incident.nature){
+        throw new Error('Please select a call nature.');
+      }
+
+      if(incident.latitude === null || incident.longitude === null){
+        throw new Error(
+          'Please find and select the incident location on the map before creating the incident.'
+        );
+      }
+
+      const response = await fetch('/api/incidents',{
+        method:'POST',
+        headers:{
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify(incident)
+      });
+
+      const result = await response.json();
+
+      if(!response.ok){
+        throw new Error(result.error || 'Unable to create incident.');
+      }
+
+      showMessage(
+        'Incident created successfully. Incident #: ' +
+        (result.incidentNo || result.incident_no || result.id),
+        true
+      );
+
+      document.getElementById('incidentForm').reset();
+
+      incidentLatitude = null;
+      incidentLongitude = null;
+      searchResults = [];
+
+      if(incidentMarker && map){
+        map.removeLayer(incidentMarker);
+        incidentMarker = null;
+      }
+
+      document.getElementById('locationResults').innerHTML =
+        '<option value="">Search for an address first</option>';
+
+      document.getElementById('locationResults').disabled = true;
+
+      document.getElementById('coordinateStatus').textContent =
+        'No incident location selected.';
+
+      updateNatureOptions();
+
+    }catch(error){
+      showMessage(error.message || 'Could not connect to the server.');
+
+    }finally{
+      button.disabled = false;
+      button.textContent = 'CREATE INCIDENT';
+    }
+  }
+);
+
+/* PAGE STARTUP */
 
 async function initializePage(){
   await loadUser();
+
   try{
     await loadIncidentSetup();
     updateNatureOptions();
   }catch(error){
-    showMessage(error.message||'Could not load incident setup.');
+    showMessage(error.message || 'Could not load incident setup.');
   }
+
+  initializeMap();
 }
 
 initializePage();
 </script>
+
 </body>
 </html>

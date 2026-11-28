@@ -10,7 +10,7 @@ const path = require("path");
 const { Pool } = require("pg");
 const PgSession = require("connect-pg-simple")(session);
 const authRoutes = require("./routes/auth");
-
+const createResponseBoxRoutes = require("./routes/response-boxes");
 const {
     INCIDENT_PRIORITIES,
     INCIDENT_NATURES
@@ -22,9 +22,9 @@ const io = new Server(server, { cors: { origin: false } });
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: {
-        rejectUnauthorized: false
-    }
+    ssl: process.env.NODE_ENV === "production"
+        ? { rejectUnauthorized: false }
+        : false
 });
 
 const UNIT_TYPES = [
@@ -106,6 +106,7 @@ app.use(session({
 }));
 
 app.use("/api", authRoutes);
+app.use("/api", createResponseBoxRoutes(pool, io));
 
 // AUTHORIZATION HELPERS
 
@@ -163,6 +164,202 @@ function getNatureCategory(type) {
     }
 
     return null;
+}
+
+// RESPONSE BOX GEOGRAPHY
+// GeoJSON coordinates use [longitude, latitude] order.
+
+function pointOnSegment(point, start, end) {
+    const epsilon = 1e-10;
+
+    const cross =
+        (point[1] - start[1]) * (end[0] - start[0]) -
+        (point[0] - start[0]) * (end[1] - start[1]);
+
+    if (Math.abs(cross) > epsilon) {
+        return false;
+    }
+
+    const dot =
+        (point[0] - start[0]) * (end[0] - start[0]) +
+        (point[1] - start[1]) * (end[1] - start[1]);
+
+    if (dot < -epsilon) {
+        return false;
+    }
+
+    const lengthSquared =
+        Math.pow(end[0] - start[0], 2) +
+        Math.pow(end[1] - start[1], 2);
+
+    return dot <= lengthSquared + epsilon;
+}
+
+function pointInRing(point, ring) {
+    if (!Array.isArray(ring) || ring.length < 4) {
+        return false;
+    }
+
+    let inside = false;
+
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const current = ring[i];
+        const previous = ring[j];
+
+        if (
+            !Array.isArray(current) ||
+            !Array.isArray(previous) ||
+            current.length < 2 ||
+            previous.length < 2
+        ) {
+            continue;
+        }
+
+        if (pointOnSegment(point, previous, current)) {
+            return true;
+        }
+
+        const intersects =
+            ((current[1] > point[1]) !== (previous[1] > point[1])) &&
+            (point[0] <
+                ((previous[0] - current[0]) *
+                    (point[1] - current[1])) /
+                (previous[1] - current[1]) +
+                current[0]);
+
+        if (intersects) {
+            inside = !inside;
+        }
+    }
+
+    return inside;
+}
+
+function pointInPolygonCoordinates(point, rings) {
+    if (!Array.isArray(rings) || !rings.length) {
+        return false;
+    }
+
+    // The first ring is the outside boundary.
+    if (!pointInRing(point, rings[0])) {
+        return false;
+    }
+
+    // Remaining rings are holes.
+    for (let i = 1; i < rings.length; i++) {
+        if (pointInRing(point, rings[i])) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function pointInGeoJSON(point, geojson) {
+    if (!geojson || typeof geojson !== "object") {
+        return false;
+    }
+
+    if (geojson.type === "Feature") {
+        return pointInGeoJSON(point, geojson.geometry);
+    }
+
+    if (geojson.type === "Polygon") {
+        return pointInPolygonCoordinates(point, geojson.coordinates);
+    }
+
+    if (geojson.type === "MultiPolygon") {
+        return Array.isArray(geojson.coordinates) &&
+            geojson.coordinates.some(polygon =>
+                pointInPolygonCoordinates(point, polygon)
+            );
+    }
+
+    if (geojson.type === "GeometryCollection") {
+        return Array.isArray(geojson.geometries) &&
+            geojson.geometries.some(geometry =>
+                pointInGeoJSON(point, geometry)
+            );
+    }
+
+    return false;
+}
+
+function validCoordinates(latitude, longitude) {
+    return Number.isFinite(latitude) &&
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180;
+}
+
+// Find active response boxes containing the incident point.
+// This only creates recommendations; it does not assign units.
+
+async function matchIncidentToResponseBoxes(
+    client,
+    incidentId,
+    latitude,
+    longitude,
+    userId
+) {
+    if (!validCoordinates(latitude, longitude)) {
+        return [];
+    }
+
+    const boxesResult = await client.query(
+        `SELECT id, agency_id, name, boundary_geojson
+         FROM response_boxes
+         WHERE active = TRUE`
+    );
+
+    const point = [longitude, latitude];
+    const matches = [];
+
+    for (const box of boxesResult.rows) {
+        let boundary = box.boundary_geojson;
+
+        if (typeof boundary === "string") {
+            try {
+                boundary = JSON.parse(boundary);
+            } catch (error) {
+                console.error(
+                    "Invalid GeoJSON for response box:",
+                    box.id,
+                    error.message
+                );
+                continue;
+            }
+        }
+
+        if (!pointInGeoJSON(point, boundary)) {
+            continue;
+        }
+
+        await client.query(
+            `INSERT INTO incident_response_boxes
+                (incident_id, response_box_id, matched_at, matched_by)
+             VALUES ($1, $2, NOW(), $3)
+             ON CONFLICT DO NOTHING`,
+            [incidentId, box.id, userId]
+        );
+
+        await client.query(
+            `INSERT INTO incident_agencies (incident_id, agency_id)
+             VALUES ($1, $2)
+             ON CONFLICT DO NOTHING`,
+            [incidentId, box.agency_id]
+        );
+
+        matches.push({
+            id: box.id,
+            name: box.name,
+            agencyId: box.agency_id
+        });
+    }
+
+    return matches;
 }
 
 // INCIDENT VISIBILITY
@@ -246,6 +443,7 @@ app.get("/api/unit-setup", requireLogin, (req, res) => {
 });
 
 // CREATE INCIDENT
+// Saves coordinates and matches the incident against active response boxes.
 
 app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) => {
     const {
@@ -253,9 +451,31 @@ app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) =
         municipality, crossStreet, caller, phone, comments
     } = req.body;
 
+    const latitudeProvided =
+        req.body.latitude !== undefined &&
+        req.body.latitude !== null &&
+        req.body.latitude !== "";
+
+    const longitudeProvided =
+        req.body.longitude !== undefined &&
+        req.body.longitude !== null &&
+        req.body.longitude !== "";
+
+    const latitude = latitudeProvided ? Number(req.body.latitude) : null;
+    const longitude = longitudeProvided ? Number(req.body.longitude) : null;
+
     if (!type || !priority || !nature || !location) {
         return res.status(400).json({
             error: "Incident type, priority, nature, and location are required."
+        });
+    }
+
+    if (
+        latitudeProvided !== longitudeProvided ||
+        (latitudeProvided && !validCoordinates(latitude, longitude))
+    ) {
+        return res.status(400).json({
+            error: "Enter valid incident map coordinates."
         });
     }
 
@@ -307,17 +527,20 @@ app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) =
             `INSERT INTO incidents (
                 id, incident_number, nature, priority, location,
                 cross_street, caller_name, caller_phone, details,
-                status, created_by
+                status, created_by, latitude, longitude
             )
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Pending',$10)
-            RETURNING id, incident_number, status, created_at`,
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'Pending',$10,$11,$12)
+            RETURNING id, incident_number, status, created_at,
+                      latitude, longitude`,
             [
                 incidentId, incidentNumber, cleanNature, priorityValue,
                 cleanLocation, crossStreet || null, caller || null,
-                phone || null, details || null, req.session.user.id
+                phone || null, details || null, req.session.user.id,
+                latitude, longitude
             ]
         );
 
+        // Preserve the manually selected primary agency, if supplied.
         if (cleanAgency) {
             await client.query(
                 `INSERT INTO incident_agencies (incident_id, agency_id)
@@ -329,6 +552,15 @@ app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) =
             );
         }
 
+        // Match the incident point against active response boxes.
+        const matchedResponseBoxes = await matchIncidentToResponseBoxes(
+            client,
+            incidentId,
+            latitude,
+            longitude,
+            req.session.user.id
+        );
+
         await client.query(
             `INSERT INTO incident_history
                 (incident_id, user_id, action, details)
@@ -337,7 +569,12 @@ app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) =
                 incidentId,
                 req.session.user.id,
                 "Incident created",
-                "Incident " + incidentNumber + " entered into WebCAD."
+                "Incident " + incidentNumber +
+                    " entered into WebCAD." +
+                    (matchedResponseBoxes.length
+                        ? " Matched " + matchedResponseBoxes.length +
+                          " response box(es)."
+                        : " No response boxes matched.")
             ]
         );
 
@@ -351,13 +588,16 @@ app.post("/api/incidents", requireLogin, requireDispatchRole, async (req, res) =
 
         io.emit("incident-created", {
             id: incidentId,
-            incidentNo: incidentNumber
+            incidentNo: incidentNumber,
+            matchedResponseBoxes
         });
 
         res.status(201).json({
             success: true,
             incidentNo: result.rows[0].incident_number,
-            incident: result.rows[0]
+            incident: result.rows[0],
+            matchedResponseBoxes,
+            matchedResponseBoxCount: matchedResponseBoxes.length
         });
 
     } catch (error) {
@@ -1025,7 +1265,7 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
                 req.session.user.id,
                 "Unit cleared",
                 "Unit " + unitNumber +
-                " cleared from incident."
+                    " cleared from incident."
             ]
         );
 
@@ -1036,7 +1276,7 @@ app.delete("/api/incidents/:id/units/:unitId", requireLogin, requireDispatchRole
                 req.session.user.id,
                 "Unit cleared",
                 incidentResult.rows[0].incident_number +
-                ": Unit " + unitNumber + " cleared."
+                    ": Unit " + unitNumber + " cleared."
             ]
         );
 
@@ -1377,7 +1617,7 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
                         user.id,
                         "Status changed",
                         "Unit " + updatedUnit.unit_number +
-                        " went En-Route. Incident status automatically changed to En Route."
+                            " went En-Route. Incident status automatically changed to En Route."
                     ]
                 );
 
@@ -1388,8 +1628,8 @@ app.patch("/api/units/:id/status", requireLogin, async (req, res) => {
                         user.id,
                         "Automatic incident status update",
                         incident.incident_number +
-                        ": Unit " + updatedUnit.unit_number +
-                        " went En-Route."
+                            ": Unit " + updatedUnit.unit_number +
+                            " went En-Route."
                     ]
                 );
 
@@ -1498,7 +1738,7 @@ app.get("/api/health", (req, res) => {
     res.json({
         online: true,
         system: "Lancaster County WebCAD",
-        version: "1.6.0"
+        version: "1.7.0"
     });
 });
 
@@ -1520,6 +1760,15 @@ async function startServer() {
     try {
         await pool.query(
             "ALTER TABLE units ADD COLUMN IF NOT EXISTS destination TEXT"
+        );
+
+        // Ensure incident coordinate columns exist.
+        await pool.query(
+            "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION"
+        );
+
+        await pool.query(
+            "ALTER TABLE incidents ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION"
         );
 
         await pool.query(`
