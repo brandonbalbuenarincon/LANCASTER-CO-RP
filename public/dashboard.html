@@ -19,13 +19,8 @@
 <style>
 * { box-sizing:border-box; margin:0; padding:0; }
 
-:root {
-    color-scheme: light;
-}
-
-:root.night-mode {
-    color-scheme: dark;
-}
+:root { color-scheme:light; }
+:root.night-mode { color-scheme:dark; }
 
 body {
     font-family:"Segoe UI",Arial,sans-serif;
@@ -114,13 +109,6 @@ header {
 }
 
 .nav-item:hover { background:#f0f4f8; }
-
-.coming-soon {
-    float:right;
-    font-size:9px;
-    color:#8995a5;
-    margin-top:2px;
-}
 
 main { flex:1; padding:28px; min-width:0; }
 
@@ -258,7 +246,6 @@ footer {
 }
 
 .night-mode .nav-label { color:#8293a6; }
-
 .night-mode .nav-item { color:#c0ccda; }
 
 .night-mode .nav-item.active {
@@ -267,11 +254,7 @@ footer {
 }
 
 .night-mode .nav-item:hover { background:#253445; }
-
-.night-mode .coming-soon { color:#8393a5; }
-
 .night-mode .page-heading h2 { color:#d9e9fa; }
-
 .night-mode .page-heading p { color:#91a1b3; }
 
 .night-mode .online {
@@ -286,23 +269,13 @@ footer {
 }
 
 .night-mode .stat-label { color:#9aaabd; }
-
 .night-mode .stat-number { color:#d9eaff; }
 
-.night-mode .panel-heading {
-    border-bottom-color:#2c3b4b;
-}
-
+.night-mode .panel-heading { border-bottom-color:#2c3b4b; }
 .night-mode .panel-heading h3 { color:#d9e5f2; }
-
 .night-mode .empty { color:#91a1b3; }
-
-.night-mode .agency {
-    border-bottom-color:#2c3b4b;
-}
-
+.night-mode .agency { border-bottom-color:#2c3b4b; }
 .night-mode .agency strong { color:#d3dfec; }
-
 .night-mode .agency span { color:#91a1b3; }
 
 .night-mode .status {
@@ -313,10 +286,6 @@ footer {
 .night-mode .notice,
 .night-mode footer { color:#8495a8; }
 
-.night-mode .nav-item.active {
-    background:#263d56;
-}
-
 @media(max-width:950px) {
     .cards { grid-template-columns:repeat(2,1fr); }
     .grid { grid-template-columns:1fr; }
@@ -324,7 +293,12 @@ footer {
 
 @media(max-width:650px) {
     .layout { display:block; }
-    .sidebar { width:100%; display:flex; overflow-x:auto; padding:8px; }
+    .sidebar {
+        width:100%;
+        display:flex;
+        overflow-x:auto;
+        padding:8px;
+    }
     .nav-label { display:none; }
     .nav-item { white-space:nowrap; }
     main { padding:17px; }
@@ -361,12 +335,8 @@ footer {
 
         <a href="/dashboard.html" class="nav-item active">Dashboard</a>
         <a href="/incidents.html" class="nav-item">Incidents</a>
-        <a href="/units.html" class="nav-item">
-            Unit Status <span class="coming-soon">COMING SOON</span>
-        </a>
-        <a href="/agencies.html" class="nav-item">
-            Agency Directory <span class="coming-soon">COMING SOON</span>
-        </a>
+        <a href="/units.html" class="nav-item">Unit Status</a>
+        <a href="/agencies.html" class="nav-item">Agency Directory</a>
 
         <div class="nav-label">ADMINISTRATION</div>
 
@@ -439,34 +409,6 @@ footer {
             </section>
 
             <section>
-
-                <div class="panel">
-                    <div class="panel-heading">
-                        <h3>County Agency Directory</h3>
-                    </div>
-                    <div class="panel-body">
-                        <div class="agency">
-                            <strong>Manheim Township Police</strong>
-                            <span>Law Enforcement</span>
-                        </div>
-                        <div class="agency">
-                            <strong>Lancaster City Police</strong>
-                            <span>Law Enforcement</span>
-                        </div>
-                        <div class="agency">
-                            <strong>Pennsylvania State Police</strong>
-                            <span>State Law Enforcement</span>
-                        </div>
-                        <div class="agency">
-                            <strong>Manheim Township Fire</strong>
-                            <span>Fire Department</span>
-                        </div>
-                        <div class="agency">
-                            <strong>Lancaster EMS</strong>
-                            <span>Emergency Medical Services</span>
-                        </div>
-                    </div>
-                </div>
 
                 <div class="panel">
                     <div class="panel-heading">
